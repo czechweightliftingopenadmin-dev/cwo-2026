@@ -651,6 +651,69 @@ describe('nationality and the weight class overview', () => {
   })
 })
 
+describe('T-shirt overview for organisers', () => {
+  it('counts active CWO athletes by size and in total, including zero counts', async () => {
+    const team = await create({ kind: 'team', teamName: 'Brno' }, [
+      athlete(),
+      athlete({ firstName: 'Eva', email: 'eva@example.cz', tshirtSize: 'M' }),
+      athlete({ firstName: 'Petr', email: 'petr@example.cz', tshirtSize: 'XL' }),
+    ])
+    await create({ invoiceNumber: null, accessCode: 'AM-ABCD-EFGH' }, [
+      athlete({
+        firstName: 'Anna',
+        email: 'anna@example.cz',
+        cwo: false,
+        amcr: true,
+        university: 'MU',
+        tshirtSize: null,
+      }),
+    ])
+
+    const readOverview = async () =>
+      (await db.query('select * from public.prehled_tricek order by cislo')).rows
+    await db.exec('set role service_role')
+    expect(await readOverview()).toEqual([
+      { cislo: 1, velikost: 'XS', pocet: 0 },
+      { cislo: 2, velikost: 'S', pocet: 0 },
+      { cislo: 3, velikost: 'M', pocet: 2 },
+      { cislo: 4, velikost: 'L', pocet: 0 },
+      { cislo: 5, velikost: 'XL', pocet: 1 },
+      { cislo: 6, velikost: 'XXL', pocet: 0 },
+      { cislo: 7, velikost: 'Celkem', pocet: 3 },
+    ])
+    await db.exec('reset role')
+
+    await db.query(`update public.athletes set tshirt_size = 'L' where first_name = 'Eva'`)
+    const updated = await readOverview()
+    expect(updated.slice(2, 4)).toEqual([
+      { cislo: 3, velikost: 'M', pocet: 1 },
+      { cislo: 4, velikost: 'L', pocet: 1 },
+    ])
+    expect(updated.at(-1)).toEqual({ cislo: 7, velikost: 'Celkem', pocet: 3 })
+    await db.query(`update public.registrations set status = 'cancelled' where id = $1`, [team])
+    expect(await readOverview()).toEqual([
+      { cislo: 1, velikost: 'XS', pocet: 0 },
+      { cislo: 2, velikost: 'S', pocet: 0 },
+      { cislo: 3, velikost: 'M', pocet: 0 },
+      { cislo: 4, velikost: 'L', pocet: 0 },
+      { cislo: 5, velikost: 'XL', pocet: 0 },
+      { cislo: 6, velikost: 'XXL', pocet: 0 },
+      { cislo: 7, velikost: 'Celkem', pocet: 0 },
+    ])
+  })
+
+  it('keeps the quantities private to organisers and the API role', async () => {
+    await db.exec('set role authenticated')
+    await expect(db.query('select * from public.prehled_tricek')).rejects.toThrow(
+      'permission denied',
+    )
+    await db.exec('reset role; set role anon')
+    await expect(db.query('select * from public.prehled_tricek')).rejects.toThrow(
+      'permission denied',
+    )
+  })
+})
+
 describe('start list preview for organisers', () => {
   it('lists each sex by category from the lightest, then by total from the highest', async () => {
     await create({ kind: 'team', teamName: 'Brno' }, [
