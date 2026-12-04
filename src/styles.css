@@ -1647,6 +1647,9 @@ main:focus {
   table-layout: fixed;
   min-width: 600px;
 }
+.schedule-table th[scope='row'] {
+  white-space: normal;
+}
 .schedule-table .time {
   width: 7.5rem;
 }
