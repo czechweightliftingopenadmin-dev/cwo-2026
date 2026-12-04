@@ -1642,7 +1642,11 @@ main:focus {
 .schedule-note {
   margin: 0 0 24px;
 }
-/* Every day has its own table; equal time columns keep the days aligned. */
+/* Every day has its own table; fixed columns keep the days aligned. */
+.schedule-table {
+  table-layout: fixed;
+  min-width: 600px;
+}
 .schedule-table .time {
   width: 7.5rem;
 }
