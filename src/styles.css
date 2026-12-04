@@ -1639,6 +1639,16 @@ main:focus {
 .startlist-group + .startlist-group {
   margin-top: 36px;
 }
+.schedule-note {
+  margin: 0 0 24px;
+}
+/* Every day has its own table; equal time columns keep the days aligned. */
+.schedule-table .time {
+  width: 7.5rem;
+}
+.schedule-table th:last-child {
+  width: 8rem;
+}
 .startlist-group h3 {
   display: flex;
   align-items: baseline;

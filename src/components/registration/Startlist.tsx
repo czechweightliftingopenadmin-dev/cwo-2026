@@ -52,18 +52,24 @@ function Schedule({ groups, isFinal }: { groups: ScheduleGroup[]; isFinal: boole
   const days = [...new Set(groups.map((group) => group.day))]
   return (
     <>
-      {!isFinal && <p className="muted-copy">{t('startlist.scheduleProvisional')}</p>}
+      {!isFinal && <p className="muted-copy schedule-note">{t('startlist.scheduleProvisional')}</p>}
       {days.map((day) => (
         <div key={day} className="startlist-group">
           <h3>{formatScheduleDay(day, i18n.language)}</h3>
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table schedule-table">
               <thead>
                 <tr>
                   <th scope="col">{t('startlist.session')}</th>
-                  <th scope="col">{t('startlist.weighIn')}</th>
-                  <th scope="col">{t('startlist.introduction')}</th>
-                  <th scope="col">{t('startlist.start')}</th>
+                  <th scope="col" className="time">
+                    {t('startlist.weighIn')}
+                  </th>
+                  <th scope="col" className="time">
+                    {t('startlist.introduction')}
+                  </th>
+                  <th scope="col" className="time">
+                    {t('startlist.start')}
+                  </th>
                   <th scope="col" className="numeric">
                     {t('startlist.registered')}
                   </th>
