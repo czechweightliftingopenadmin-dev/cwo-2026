@@ -36,6 +36,25 @@ export function formatDateTime(iso: string, language: string): string {
   }).format(toDate(iso))
 }
 
+/** "Pondělí 21. prosince" / "Monday 21 December". */
+export function formatScheduleDay(iso: string, language: string): string {
+  const text = new Intl.DateTimeFormat(locale(language), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone,
+  }).format(toDate(iso))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** "Po 10:15" / "Mon 10:15": the day and start of a schedule group. */
+export function formatSessionStart(iso: string, start: string, language: string): string {
+  const day = new Intl.DateTimeFormat(locale(language), { weekday: 'short', timeZone }).format(
+    toDate(iso),
+  )
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${start}`
+}
+
 export function formatPrice(amount: number, language: string): string {
   return new Intl.NumberFormat(locale(language), {
     style: 'currency',

@@ -8,7 +8,11 @@ dir=$2
 here=$(dirname "$0")
 fingerprint() {
   psql "$url" -At -c "select md5(coalesce(string_agg(t::text, '|' order by t.access_code, t.position), ''))
-    || ':' || (select count(*) from public.audit_log) from public.registrations_overview t"
+    || ':' || (select count(*) from public.audit_log)
+    || ':' || (select md5(coalesce(string_agg(s::text, '|' order by s.id), '')) from public.harmonogram_skupiny s)
+    || ':' || (select md5(coalesce(string_agg(k::text, '|' order by k.cislo), '')) from public.harmonogram_kategorie k)
+    || ':' || (select md5(coalesce(string_agg(p::text, '|' order by p.athlete_id), '')) from public.harmonogram_presuny p)
+    from public.registrations_overview t"
 }
 
 before=$(fingerprint)

@@ -307,11 +307,46 @@ test('the start list shows the latest snapshot by category', async ({ page }) =>
     cwo: true,
     amcr: false,
     university: null,
+    group: null,
+  }
+  const session = {
+    weighIn: '08:00',
+    introduction: '10:00',
+    note: null,
+    noteEn: null,
+    competition: true,
   }
   await page.route('**/api/startlist', (route) =>
     json(route, 200, {
       publishedAt: '2026-12-16T22:59:00Z',
       isFinal: true,
+      schedule: [
+        {
+          ...session,
+          id: 1,
+          day: '2026-12-21',
+          start: '10:15',
+          name: 'Ženy do 49, do 53 a do 57 kg',
+          nameEn: 'Women 49, 53 and 57 kg',
+          count: 1,
+          categories: [{ sex: 'F', weightClass: '49', part: null, count: 1 }],
+        },
+        {
+          ...session,
+          id: 10,
+          day: '2026-12-22',
+          weighIn: null,
+          introduction: null,
+          start: '19:00',
+          name: 'Vyhlášení soutěží',
+          nameEn: 'Award ceremony',
+          note: 'CWO TEAM 1.–6. místo',
+          noteEn: 'CWO TEAM places 1–6',
+          competition: false,
+          count: null,
+          categories: [],
+        },
+      ],
       entries: [
         {
           ...entry,
@@ -329,6 +364,7 @@ test('the start list shows the latest snapshot by category', async ({ page }) =>
           nationality: null,
           weightClass: '49',
           total: 120,
+          group: 1,
         },
         { ...entry, firstName: 'Petr', lastName: 'Novák', sex: 'M', weightClass: '75', total: 250 },
         {
@@ -366,4 +402,85 @@ test('the start list shows the latest snapshot by category', async ({ page }) =>
   await list.getByRole('button', { name: 'CWO Teams' }).click()
   await expect(list.locator('.startlist-group h3')).toHaveText([/Brno Barbell/])
   await expect(list).toContainText('Tom Silný')
+})
+
+test('the start list shows the schedule and each athlete’s session', async ({ page }) => {
+  test.skip(!isVisible('startlist', afterEdits), 'Start list is switched off')
+  await page.route('**/api/startlist', (route) =>
+    json(route, 200, {
+      publishedAt: '2026-12-16T22:59:00Z',
+      isFinal: true,
+      entries: [
+        {
+          kind: 'individual',
+          teamName: null,
+          firstName: 'Eva',
+          lastName: 'Malá',
+          sex: 'F',
+          nationality: 'CZE',
+          weightClass: '49',
+          total: 120,
+          cwo: true,
+          amcr: false,
+          university: null,
+          group: 1,
+        },
+      ],
+      schedule: [
+        {
+          id: 1,
+          day: '2026-12-21',
+          weighIn: '08:00',
+          introduction: '10:00',
+          start: '10:15',
+          name: 'Ženy do 49, do 53 a do 57 kg',
+          nameEn: 'Women 49, 53 and 57 kg',
+          note: null,
+          noteEn: null,
+          competition: true,
+          count: 1,
+          categories: [
+            { sex: 'F', weightClass: '49', part: null, count: 1 },
+            { sex: 'F', weightClass: '53', part: null, count: 0 },
+          ],
+        },
+        {
+          id: 10,
+          day: '2026-12-22',
+          weighIn: null,
+          introduction: null,
+          start: '19:00',
+          name: 'Vyhlášení soutěží',
+          nameEn: 'Award ceremony',
+          note: 'CWO TEAM 1.–6. místo',
+          noteEn: 'CWO TEAM places 1–6',
+          competition: false,
+          count: null,
+          categories: [],
+        },
+      ],
+    }),
+  )
+  await page.clock.setFixedTime(afterEdits)
+  await page.goto('/#startlist')
+  const list = page.locator('#startlist')
+  await expect(list.getByText('Finální')).toBeVisible()
+  await expect(list.getByRole('row', { name: /Eva Malá/ })).toContainText('Po 10:15')
+  await list.getByRole('button', { name: 'Harmonogram' }).click()
+  await expect(list.locator('.startlist-group h3')).toHaveText([
+    'Pondělí 21. prosince',
+    'Úterý 22. prosince',
+  ])
+  const first = list.getByRole('row', { name: /Ženy do 49/ })
+  await expect(first).toContainText('49 kg: 1 · 53 kg: 0')
+  await expect(first.getByRole('cell')).toHaveText(['08:00', '10:00', '10:15', '1'])
+  await expect(list.getByRole('row', { name: /Vyhlášení/ }).getByRole('cell')).toHaveText([
+    '—',
+    '—',
+    '19:00',
+    '—',
+  ])
+  await expect(list).toContainText('CWO TEAM 1.–6. místo')
+  // A final start list has a final schedule.
+  await expect(list).not.toContainText('Předběžný harmonogram')
 })

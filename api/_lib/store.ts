@@ -6,7 +6,12 @@ import type {
   Registration,
   Sex,
 } from '../../src/lib/registration/schema.js'
-import type { ApiErrorCode, Startlist, StartlistEntry } from '../../src/lib/registration/types.js'
+import type {
+  ApiErrorCode,
+  ScheduleGroup,
+  Startlist,
+  StartlistEntry,
+} from '../../src/lib/registration/types.js'
 
 export interface StoredAthlete {
   id: string
@@ -175,23 +180,26 @@ export function createSupabaseStore(): Store {
     async latestStartlist() {
       const { data, error } = await db
         .from('startlist_snapshots')
-        .select('published_at, is_final, data')
+        .select('published_at, is_final, data, schedule')
         .order('published_at', { ascending: false })
         .limit(1)
         .maybeSingle()
       if (error) throw error
-      if (!data) return { publishedAt: null, isFinal: false, entries: [] }
+      if (!data) return { publishedAt: null, isFinal: false, entries: [], schedule: [] }
       return {
         publishedAt: data.published_at as string,
         isFinal: data.is_final as boolean,
         // Snapshots also hold the birth year; the public start list leaves it out.
-        // Snapshots from before 16 November 2026 have no nationality.
+        // Snapshots from before 16 November 2026 have no nationality, and those from
+        // before 4 December 2026 no schedule.
         entries: (data.data as (StartlistEntry & { birthYear?: number })[]).map(
           ({ birthYear: _birthYear, ...entry }) => ({
             ...entry,
             nationality: entry.nationality ?? null,
+            group: entry.group ?? null,
           }),
         ),
+        schedule: (data.schedule as ScheduleGroup[] | null) ?? [],
       }
     },
   }

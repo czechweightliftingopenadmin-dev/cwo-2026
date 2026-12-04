@@ -296,6 +296,13 @@ export const en: TranslationShape<typeof cs> = {
     count_one: '{{count}} athlete',
     count_few: '{{count}} athletes',
     count_other: '{{count}} athletes',
+    schedule: 'Schedule',
+    scheduleProvisional: 'Provisional schedule. The groups follow the start list.',
+    session: 'Session',
+    weighIn: 'Weigh-in',
+    introduction: 'Introduction',
+    start: 'Start',
+    registered: 'Registered',
   },
   contact: {
     title: 'Contact',

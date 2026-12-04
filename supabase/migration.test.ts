@@ -902,3 +902,324 @@ describe('one person, one registration', () => {
     expect((await registrations()).map((row) => row.status)).toEqual(['active', 'active'])
   })
 })
+
+describe('schedule', () => {
+  // One registration per athlete, so any number fits; access codes and invoices are unique.
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  let serial = 0
+  beforeEach(() => {
+    serial = 0
+  })
+  async function add(people: Record<string, unknown>[]) {
+    for (const person of people) {
+      serial += 1
+      const code = `${letters[Math.floor(serial / 24) % 24]}${letters[serial % 24]}`
+      await create(
+        { invoiceNumber: String(10_000_000 + serial), accessCode: `CW-AB${code}-CDEF` },
+        [athlete({ email: `a${serial}@example.cz`, firstName: `A${serial}`, ...person })],
+      )
+    }
+  }
+  const women = (weightClass: string, totals: number[]) =>
+    add(totals.map((total) => ({ weightClass, total })))
+  const men = (weightClass: string, totals: number[]) =>
+    add(totals.map((total) => ({ weightClass, total, sex: 'M' })))
+  const range = (count: number, from: number) => Array.from({ length: count }, (_, i) => from - i)
+
+  const schedule = async () =>
+    (
+      await db.query<Record<string, unknown>>(
+        'select cislo, skupina, vazeni, nastup, zacatek, prihlaseno, slozeni, varovani from public.harmonogram order by 1',
+      )
+    ).rows
+  const groupOf = async (firstName: string) =>
+    (
+      await db.query<{ skupina: string; vahovka: string; zpusob: string }>(
+        'select skupina, vahovka, zpusob from public.harmonogram_zavodnici where jmeno = $1',
+        [firstName],
+      )
+    ).rows[0]
+
+  it('starts with the hand-made schedule of 21 and 22 December', async () => {
+    const rows = await schedule()
+    expect(rows.map((row) => [row.skupina, row.vazeni, row.nastup, row.zacatek])).toEqual([
+      ['Ženy do 49, do 53 a do 57 kg', '08:00:00', '10:00:00', '10:15:00'],
+      ['Muži do 60, do 65, do 70 a do 75 kg', '09:45:00', '11:45:00', '12:00:00'],
+      ['Ženy do 61 kg + Ženy 69 kg B', '12:00:00', '14:00:00', '14:15:00'],
+      ['Ženy do 69 kg – A', '13:30:00', '15:30:00', '15:45:00'],
+      ['Muži do 85 kg B a 95 kg B', '15:00:00', '17:00:00', '17:15:00'],
+      ['Muži do 85 kg – A', '09:00:00', '11:00:00', '11:15:00'],
+      ['Muži do 95 kg', '11:00:00', '13:00:00', '13:15:00'],
+      ['Ženy do 77, do 86 a nad 86 kg', '13:00:00', '15:00:00', '15:15:00'],
+      ['Muži do 110 a nad 110 kg', '15:00:00', '17:00:00', '17:15:00'],
+      ['Vyhlášení soutěží', null, null, '19:00:00'],
+    ])
+    expect(rows[0]).toMatchObject({ prihlaseno: 0, slozeni: '49 kg: 0, 53 kg: 0, 57 kg: 0' })
+    expect(rows[9]).toMatchObject({ prihlaseno: null, slozeni: null, varovani: null })
+  })
+
+  it('splits a class into A and B by declared total and counts every group', async () => {
+    await women('61', [150, 140])
+    await women('69', range(15, 200))
+    await men('85', range(19, 300))
+    await men('95', range(17, 320))
+
+    const rows = await schedule()
+    expect(rows[2]).toMatchObject({
+      prihlaseno: 5,
+      slozeni: '61 kg: 2, 69 kg B: 3',
+      varovani: null,
+    })
+    expect(rows[3]).toMatchObject({ prihlaseno: 12, slozeni: '69 kg A: 12' })
+    expect(rows[4]).toMatchObject({ prihlaseno: 12, slozeni: '85 kg B: 7, 95 kg B: 5' })
+    expect(rows[5]).toMatchObject({ prihlaseno: 12, slozeni: '85 kg A: 12' })
+    expect(rows[6]).toMatchObject({ prihlaseno: 12, slozeni: '95 kg A: 12' })
+    // 69 kg: totals 200 down to 186, so the twelfth (189) is the last in A.
+    const rank = async (total: number) =>
+      (
+        await db.query<{ vahovka: string }>(
+          `select vahovka from public.harmonogram_zavodnici where dvojboj = $1 and pohlavi = 'Ženy'`,
+          [total],
+        )
+      ).rows[0]!.vahovka
+    expect(await rank(189)).toBe('69 kg A')
+    expect(await rank(188)).toBe('69 kg B')
+  })
+
+  it('moves the weakest from a full group to the nearest group of the same sex with room', async () => {
+    await women('61', [150, 149, 148])
+    await women('69', range(29, 260)) // A 12, B 17: with 61 kg, 20 in a group for 18
+    const rows = await schedule()
+    // The two lowest totals in the group are 61 kg women.
+    expect(rows[2]).toMatchObject({ prihlaseno: 18, slozeni: '61 kg: 1, 69 kg B: 17' })
+    // 15:45 is nearer to 14:15 than 10:15, and men's groups never take women.
+    expect(rows[3]).toMatchObject({
+      prihlaseno: 14,
+      slozeni: '61 kg: 2, 69 kg A: 12',
+      varovani: 'Přesunuto sem nebo ručně: 2',
+    })
+    const moved = await db.query<{ dvojboj: number; zpusob: string }>(
+      `select dvojboj, zpusob from public.harmonogram_zavodnici where zpusob <> 'pravidlo' order by dvojboj`,
+    )
+    expect(moved.rows).toEqual([
+      { dvojboj: 148, zpusob: 'přesun z plné skupiny Ženy do 61 kg + Ženy 69 kg B' },
+      { dvojboj: 149, zpusob: 'přesun z plné skupiny Ženy do 61 kg + Ženy 69 kg B' },
+    ])
+  })
+
+  it('warns when no group of the same sex has room left', async () => {
+    await db.query('update public.harmonogram_skupiny set kapacita = 1')
+    await women('49', [100, 99, 98])
+    await women('77', [100, 99, 98, 97])
+    const rows = await schedule()
+    // The 49 kg women fill the Monday women's groups nearest in time, one each; the
+    // 77 kg women on Tuesday find no room left and stay, with a warning.
+    expect(rows.map((row) => row.prihlaseno)).toEqual([1, 0, 1, 1, 0, 0, 0, 4, 0, null])
+    expect(rows.filter((row) => String(row.varovani ?? '').startsWith('Přeplněno'))).toEqual([
+      expect.objectContaining({
+        skupina: 'Ženy do 77, do 86 a nad 86 kg',
+        varovani: 'Přeplněno: 4 z 1 míst, žádná sousední skupina nemá místo',
+      }),
+    ])
+    expect(rows[2]).toMatchObject({
+      slozeni: '49 kg: 1, 61 kg: 0, 69 kg B: 0',
+      varovani: 'Přesunuto sem nebo ručně: 1',
+    })
+  })
+
+  it('puts an athlete moved by hand into the chosen group and gives A to the next one', async () => {
+    await women('69', range(13, 200))
+    const strongest = await db.query<{ athlete_id: string }>(
+      `select athlete_id from public.harmonogram_zavodnici where dvojboj = 200`,
+    )
+    await db.query(
+      `insert into public.harmonogram_presuny (athlete_id, skupina, poznamka)
+       select $1, id, 'odjíždí dřív' from public.harmonogram_skupiny where zacatek = '14:15'`,
+      [strongest.rows[0]!.athlete_id],
+    )
+    const rows = await schedule()
+    expect(rows[2]).toMatchObject({ prihlaseno: 1, slozeni: '61 kg: 0, 69 kg: 1, 69 kg B: 0' })
+    expect(rows[3]).toMatchObject({ prihlaseno: 12, slozeni: '69 kg A: 12' })
+    expect(await groupOf('A1')).toEqual({
+      skupina: 'Ženy do 61 kg + Ženy 69 kg B',
+      vahovka: '69 kg',
+      zpusob: 'ručně',
+    })
+  })
+
+  it('follows the edited rules and reports classes without a group', async () => {
+    await women('49', [100])
+    await women('53', [110])
+    await db.query(
+      `delete from public.harmonogram_kategorie where pohlavi = 'F' and vahovka = '49'`,
+    )
+    await db.query(
+      `update public.harmonogram_skupiny set zacatek = '09:00', vazeni = '07:30' where zacatek = '10:15'`,
+    )
+    const rows = await schedule()
+    expect(rows[0]).toMatchObject({
+      vazeni: '07:30:00',
+      nastup: '08:45:00',
+      zacatek: '09:00:00',
+      slozeni: '53 kg: 1, 57 kg: 0',
+    })
+    expect(rows.at(-1)).toMatchObject({
+      cislo: 11,
+      skupina: 'Bez skupiny',
+      prihlaseno: 1,
+      varovani: 'Kategorie těchto závodníků chybí v harmonogram_kategorie',
+    })
+    expect(await groupOf('A1')).toEqual({
+      skupina: null,
+      vahovka: '49 kg',
+      zpusob: 'kategorie nemá skupinu',
+    })
+  })
+
+  it('ignores cancelled registrations', async () => {
+    const id = await create({ invoiceNumber: null, accessCode: 'AM-ZZZZ-ZZZZ' }, [
+      athlete({ cwo: false, amcr: true, university: 'MU', tshirtSize: null }),
+    ])
+    expect((await schedule())[2]).toMatchObject({ prihlaseno: 1 })
+    await db.query(`update public.registrations set status = 'cancelled' where id = $1`, [id])
+    expect((await schedule())[2]).toMatchObject({ prihlaseno: 0 })
+  })
+
+  it('publishes the public schedule with the snapshot and each athlete’s group', async () => {
+    await women('69', range(13, 200))
+    await db.query(`update public.harmonogram_skupiny set verejna = false where zacatek = '10:15'`)
+    await db.query('select public.publish_startlist_snapshot()')
+    const { rows } = await db.query<{
+      data: Record<string, unknown>[]
+      schedule: Record<string, unknown>[]
+    }>('select data, schedule from public.startlist_snapshots')
+    const { data, schedule: published } = rows[0]!
+    expect(published).toHaveLength(9)
+    expect(published[1]).toEqual({
+      id: 3,
+      day: '2026-12-21',
+      weighIn: '12:00',
+      introduction: '14:00',
+      start: '14:15',
+      name: 'Ženy do 61 kg + Ženy 69 kg B',
+      nameEn: 'Women 61 kg + Women 69 kg B',
+      note: null,
+      noteEn: null,
+      competition: true,
+      count: 1,
+      categories: [
+        { sex: 'F', weightClass: '61', part: null, count: 0 },
+        { sex: 'F', weightClass: '69', part: 'B', count: 1 },
+      ],
+    })
+    expect(published.at(-1)).toMatchObject({
+      name: 'Vyhlášení soutěží',
+      weighIn: null,
+      introduction: null,
+      start: '19:00',
+      count: null,
+      competition: false,
+      categories: [],
+    })
+    expect(data.find((entry) => entry.total === 188)).toMatchObject({ group: 3 })
+    expect(data.find((entry) => entry.total === 200)).toMatchObject({ group: 4 })
+    expect(data[0]).not.toHaveProperty('athleteId')
+
+    await db.query(`update public.harmonogram_skupiny set verejna = false where id = 4`)
+    await women('49', [100])
+    await db.query('select public.publish_startlist_snapshot()')
+    const latest = await db.query<{ data: Record<string, unknown>[] }>(
+      'select data from public.startlist_snapshots order by id desc limit 1',
+    )
+    expect(latest.rows[0]!.data.find((entry) => entry.total === 200)).toMatchObject({
+      group: null,
+    })
+  })
+
+  it('shows the group in the organiser start lists', async () => {
+    await women('69', range(13, 200))
+    const { rows } = await db.query<{ skupina: string }>(
+      'select skupina from public.startovka_zeny order by cislo',
+    )
+    expect(rows.at(0)!.skupina).toBe('Ženy do 69 kg – A')
+    expect(rows.at(-1)!.skupina).toBe('Ženy do 61 kg + Ženy 69 kg B')
+  })
+
+  it('checks each AM ČR class for four students from two universities', async () => {
+    const student = (university: string, weightClass: string, sex = 'F') => ({
+      cwo: false,
+      amcr: true,
+      university,
+      tshirtSize: null,
+      weightClass,
+      sex,
+    })
+    await add([
+      student('MU', '53'),
+      student('MU', '53'),
+      student('VUT', '53'),
+      student('UK', '53'),
+      student('MU', '57'),
+      student('MU', '57'),
+      student('MU', '57'),
+      student('MU', '57'),
+      student('VŠE', '85', 'M'),
+    ])
+    await women('53', [150]) // CWO only, not a student
+    const { rows } = await db.query<Record<string, unknown>>(
+      'select * from public.prehled_amcr order by cislo',
+    )
+    expect(rows).toHaveLength(16)
+    expect(rows[0]).toMatchObject({
+      pohlavi: 'Ženy',
+      vahovka: '49 kg',
+      studentu: 0,
+      skol: 0,
+      rozpis: null,
+      poznamka: null,
+    })
+    expect(rows[1]).toMatchObject({
+      vahovka: '53 kg',
+      studentu: 4,
+      skol: 3,
+      rozpis: 'MU: 2, UK: 1, VUT: 1',
+      splnuje: true,
+      poznamka: null,
+    })
+    expect(rows[2]).toMatchObject({ vahovka: '57 kg', studentu: 4, skol: 1, splnuje: false })
+    expect(rows[2]!.poznamka).toContain('Sinclair')
+    expect(rows[12]).toMatchObject({
+      pohlavi: 'Muži',
+      vahovka: '85 kg',
+      studentu: 1,
+      splnuje: false,
+    })
+  })
+
+  it('lets only the API role read the schedule', async () => {
+    await db.exec('set role service_role')
+    for (const view of [
+      'harmonogram',
+      'harmonogram_zavodnici',
+      'prehled_amcr',
+      'harmonogram_skupiny',
+    ])
+      await db.query(`select * from public.${view}`)
+    await expect(db.query('delete from public.harmonogram_presuny')).rejects.toThrow(
+      'permission denied',
+    )
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`reset role; set role ${role}`)
+      for (const view of [
+        'harmonogram',
+        'harmonogram_zavodnici',
+        'prehled_amcr',
+        'harmonogram_skupiny',
+      ])
+        await expect(db.query(`select * from public.${view}`)).rejects.toThrow('permission denied')
+      await expect(db.query('select public.startlist_schedule()')).rejects.toThrow(
+        'permission denied',
+      )
+    }
+  })
+})

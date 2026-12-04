@@ -68,10 +68,39 @@ export interface StartlistEntry {
   cwo: boolean
   amcr: boolean
   university: string | null
+  /** Id of the schedule group, null when it is not published or not yet known. */
+  group: number | null
+}
+
+export interface ScheduleCategory {
+  sex: Sex
+  weightClass: string
+  /** A or B when the category is split between two groups. */
+  part: 'A' | 'B' | null
+  count: number
+}
+
+export interface ScheduleGroup {
+  id: number
+  /** ISO date, e.g. 2026-12-21. */
+  day: string
+  /** HH:MM; null for items without athletes, such as the award ceremony. */
+  weighIn: string | null
+  introduction: string | null
+  start: string
+  name: string
+  nameEn: string
+  note: string | null
+  noteEn: string | null
+  competition: boolean
+  count: number | null
+  categories: ScheduleCategory[]
 }
 
 export interface Startlist {
   publishedAt: string | null
   isFinal: boolean
   entries: StartlistEntry[]
+  /** Empty for start lists published before the schedule existed. */
+  schedule: ScheduleGroup[]
 }

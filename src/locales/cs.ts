@@ -286,6 +286,13 @@ export const cs = {
     count_one: '{{count}} závodník',
     count_few: '{{count}} závodníci',
     count_other: '{{count}} závodníků',
+    schedule: 'Harmonogram',
+    scheduleProvisional: 'Předběžný harmonogram. Rozdělení do skupin se řídí startovní listinou.',
+    session: 'Skupina',
+    weighIn: 'Vážení',
+    introduction: 'Nástup',
+    start: 'Začátek',
+    registered: 'Přihlášeno',
   },
   contact: {
     title: 'Kontakt',

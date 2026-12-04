@@ -8,10 +8,17 @@ set -euo pipefail
 url=$1
 dir=$2
 
+# Backups from before 4 December 2026 have no schedule: keep the one the migration set up.
+schedule=""
+if gzip -dc "$dir/data.sql.gz" | grep -q '^COPY public.harmonogram_skupiny '; then
+  schedule=" public.harmonogram_kategorie, public.harmonogram_skupiny,"
+fi
+
 {
   echo "set session_replication_role = replica;"
-  echo "truncate public.email_log, public.lookup_attempts, public.startlist_snapshots,"
-  echo "  public.audit_log, public.athletes, public.registrations restart identity;"
+  echo "truncate public.harmonogram_presuny,$schedule public.email_log, public.lookup_attempts,"
+  echo "  public.startlist_snapshots, public.audit_log, public.athletes, public.registrations"
+  echo "  restart identity;"
   gzip -dc "$dir/data.sql.gz"
   # Legacy backups have no registration_active column. Rebuild this derived flag
   # while audit triggers are still off; the unique index checks active identities.

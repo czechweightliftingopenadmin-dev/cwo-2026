@@ -3,7 +3,8 @@ import type { Plugin } from 'vite'
 
 /**
  * `npm run dev:prod`: the local site shows the start list built from live production
- * registrations, from the same view the evening snapshot publishes, without the birth year.
+ * registrations and the schedule, from the same functions the evening snapshot publishes,
+ * without the birth year.
  * Nothing is written: the query runs in a read-only transaction and every other API call
  * is refused, so the forms cannot reach production.
  */
@@ -23,8 +24,8 @@ export function prodStartlist(password: string | undefined): Plugin {
         if (req.method !== 'GET' || req.url?.split('?')[0] !== '/startlist')
           return send(503, { error: 'server' })
         readStartlist(password).then(
-          (entries) =>
-            send(200, { publishedAt: new Date().toISOString(), isFinal: false, entries }),
+          ({ entries, schedule }) =>
+            send(200, { publishedAt: new Date().toISOString(), isFinal: false, entries, schedule }),
           (error: unknown) => {
             server.config.logger.error(`prod start list: ${String(error)}`)
             send(500, { error: 'server' })
@@ -35,7 +36,9 @@ export function prodStartlist(password: string | undefined): Plugin {
   }
 }
 
-async function readStartlist(password: string): Promise<unknown[]> {
+async function readStartlist(
+  password: string,
+): Promise<{ entries: Record<string, unknown>[]; schedule: unknown[] }> {
   const client = new pg.Client({
     host: 'aws-0-eu-west-1.pooler.supabase.com',
     port: 5432,
@@ -49,22 +52,13 @@ async function readStartlist(password: string): Promise<unknown[]> {
   await client.connect()
   try {
     await client.query('begin read only')
-    const { rows } = await client.query<{ entries: unknown[] }>(`
-      select coalesce(jsonb_agg(jsonb_build_object(
-        'kind', kind,
-        'teamName', team_name,
-        'firstName', first_name,
-        'lastName', last_name,
-        'sex', sex,
-        'nationality', nationality,
-        'weightClass', weight_class,
-        'total', total,
-        'cwo', cwo,
-        'amcr', amcr,
-        'university', university
-      ) order by last_name, first_name), '[]'::jsonb) as entries
-      from public.public_startlist`)
-    return rows[0]?.entries ?? []
+    // The same functions the evening snapshot uses, so the preview matches what it publishes.
+    const { rows } = await client.query<{
+      entries: Record<string, unknown>[]
+      schedule: unknown[]
+    }>('select public.startlist_entries() as entries, public.startlist_schedule() as schedule')
+    const entries = (rows[0]?.entries ?? []).map(({ birthYear: _birthYear, ...entry }) => entry)
+    return { entries, schedule: rows[0]?.schedule ?? [] }
   } finally {
     await client.query('rollback').catch(() => undefined)
     await client.end()

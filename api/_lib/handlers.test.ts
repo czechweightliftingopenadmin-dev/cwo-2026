@@ -80,7 +80,12 @@ function setup(now: Date, overrides: Partial<Store> = {}, mailer?: Mailer) {
     }),
     recordLookupAttempt: vi.fn(async () => 1),
     logEmail: vi.fn(async () => {}),
-    latestStartlist: vi.fn(async () => ({ publishedAt: null, isFinal: false, entries: [] })),
+    latestStartlist: vi.fn(async () => ({
+      publishedAt: null,
+      isFinal: false,
+      entries: [],
+      schedule: [],
+    })),
     ...overrides,
   }
   const send = vi.fn<Mailer['send']>(async () => 'email-1')
@@ -448,6 +453,11 @@ describe('getStartlist', () => {
     const { deps } = setup(duringEdits)
     const response = await getStartlist(new Request('https://cwo.test/api/startlist'), deps)
     expect(response.headers.get('cache-control')).toContain('s-maxage=300')
-    expect(await response.json()).toEqual({ publishedAt: null, isFinal: false, entries: [] })
+    expect(await response.json()).toEqual({
+      publishedAt: null,
+      isFinal: false,
+      entries: [],
+      schedule: [],
+    })
   })
 })

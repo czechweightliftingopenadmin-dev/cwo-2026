@@ -3,12 +3,22 @@ import { useTranslation } from 'react-i18next'
 import { bodyweightCategories } from '../../config/competition'
 import { sectionNumber } from '../../config/features'
 import { fetchStartlist } from '../../lib/registration/api'
-import { countryName, formatDateTime, kg } from '../../lib/registration/format'
-import type { Startlist as StartlistData, StartlistEntry } from '../../lib/registration/types'
+import {
+  countryName,
+  formatDateTime,
+  formatScheduleDay,
+  formatSessionStart,
+  kg,
+} from '../../lib/registration/format'
+import type {
+  ScheduleGroup,
+  Startlist as StartlistData,
+  StartlistEntry,
+} from '../../lib/registration/types'
 
 // The structure of earlier start lists: women and men by category, CWO and AM ČR together
-// and team members included, then CWO Teams.
-type Filter = 'women' | 'men' | 'teams'
+// and team members included, then CWO Teams. The schedule follows when it is published.
+type Filter = 'women' | 'men' | 'teams' | 'schedule'
 type Status = 'loading' | 'error' | 'ready'
 
 const categoryOrder = (entry: StartlistEntry) => {
@@ -36,6 +46,66 @@ function groupBy(entries: StartlistEntry[], title: (entry: StartlistEntry) => st
   return [...groups].map(([key, items]) => ({ title: key, entries: items }))
 }
 
+function Schedule({ groups, isFinal }: { groups: ScheduleGroup[]; isFinal: boolean }) {
+  const { t, i18n } = useTranslation()
+  const english = i18n.language === 'en'
+  const days = [...new Set(groups.map((group) => group.day))]
+  return (
+    <>
+      {!isFinal && <p className="muted-copy">{t('startlist.scheduleProvisional')}</p>}
+      {days.map((day) => (
+        <div key={day} className="startlist-group">
+          <h3>{formatScheduleDay(day, i18n.language)}</h3>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('startlist.session')}</th>
+                  <th scope="col">{t('startlist.weighIn')}</th>
+                  <th scope="col">{t('startlist.introduction')}</th>
+                  <th scope="col">{t('startlist.start')}</th>
+                  <th scope="col" className="numeric">
+                    {t('startlist.registered')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups
+                  .filter((group) => group.day === day)
+                  .map((group) => {
+                    const note = english ? group.noteEn : group.note
+                    const categories = group.categories
+                      .map(
+                        (category) =>
+                          `${kg(category.weightClass)}${category.part ? ` ${category.part}` : ''}: ${category.count}`,
+                      )
+                      .join(' · ')
+                    return (
+                      <tr key={group.id}>
+                        <th scope="row">
+                          {english ? group.nameEn : group.name}
+                          {(note ?? categories) && (
+                            <span className="startlist-team">{note ?? categories}</span>
+                          )}
+                        </th>
+                        <td>{group.weighIn ?? '—'}</td>
+                        <td>{group.introduction ?? '—'}</td>
+                        <td>
+                          <strong>{group.start}</strong>
+                        </td>
+                        <td className="numeric">{group.count ?? '—'}</td>
+                      </tr>
+                    )
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
 export function Startlist() {
   const { t, i18n } = useTranslation()
   const [status, setStatus] = useState<Status>('loading')
@@ -58,20 +128,32 @@ export function Startlist() {
   }, [load])
 
   const entries = data?.entries ?? []
+  const schedule = data?.schedule ?? []
+  const sessions = new Map(schedule.map((group) => [group.id, group]))
+  const session = (entry: StartlistEntry) => {
+    const group = entry.group === null ? undefined : sessions.get(entry.group)
+    return group ? formatSessionStart(group.day, group.start, i18n.language) : '—'
+  }
+  const filters: Filter[] =
+    schedule.length > 0 ? ['women', 'men', 'teams', 'schedule'] : ['women', 'men', 'teams']
   const isTeams = filter === 'teams'
-  const groups: Group[] = isTeams
-    ? groupBy(
-        entries
-          .filter((entry) => entry.kind === 'team')
-          .sort((a, b) => (a.teamName ?? '').localeCompare(b.teamName ?? '', 'cs')),
-        (entry) => entry.teamName ?? '',
-      )
-    : groupBy(
-        entries
-          .filter((entry) => entry.sex === (filter === 'women' ? 'F' : 'M'))
-          .sort(byCategoryThenTotal),
-        (entry) => `${t(`startlist.${filter}`)} ${kg(entry.weightClass)}`,
-      )
+  const isSchedule = filter === 'schedule'
+  const showSession = !isTeams && schedule.length > 0
+  const groups: Group[] = isSchedule
+    ? []
+    : isTeams
+      ? groupBy(
+          entries
+            .filter((entry) => entry.kind === 'team')
+            .sort((a, b) => (a.teamName ?? '').localeCompare(b.teamName ?? '', 'cs')),
+          (entry) => entry.teamName ?? '',
+        )
+      : groupBy(
+          entries
+            .filter((entry) => entry.sex === (filter === 'women' ? 'F' : 'M'))
+            .sort(byCategoryThenTotal),
+          (entry) => `${t(`startlist.${filter}`)} ${kg(entry.weightClass)}`,
+        )
 
   const mark = (value: boolean) => (
     <>
@@ -118,7 +200,7 @@ export function Startlist() {
               {data?.isFinal && <span className="badge">{t('startlist.final')}</span>}
             </div>
             <div className="tabs" role="group" aria-label={t('startlist.filterLabel')}>
-              {(['women', 'men', 'teams'] as const).map((value) => (
+              {filters.map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -129,7 +211,9 @@ export function Startlist() {
                 </button>
               ))}
             </div>
-            {groups.length === 0 ? (
+            {isSchedule ? (
+              <Schedule groups={schedule} isFinal={data?.isFinal ?? false} />
+            ) : groups.length === 0 ? (
               <p className="notice">{t('startlist.empty')}</p>
             ) : (
               groups.map((group) => (
@@ -161,6 +245,7 @@ export function Startlist() {
                               </th>
                             </>
                           )}
+                          {showSession && <th scope="col">{t('startlist.session')}</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -190,6 +275,7 @@ export function Startlist() {
                                 <td className="mark">{mark(entry.cwo)}</td>
                               </>
                             )}
+                            {showSession && <td>{session(entry)}</td>}
                           </tr>
                         ))}
                       </tbody>
