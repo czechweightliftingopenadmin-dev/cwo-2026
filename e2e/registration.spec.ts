@@ -465,7 +465,13 @@ test('the start list shows the schedule and each athlete’s session', async ({ 
   await page.goto('/#startlist')
   const list = page.locator('#startlist')
   await expect(list.getByText('Finální')).toBeVisible()
-  await expect(list.getByRole('row', { name: /Eva Malá/ })).toContainText('Po 10:15')
+  // The weigh-in in small type, then the start of the athlete's group.
+  const eva = list
+    .getByRole('row', { name: /Eva Malá/ })
+    .getByRole('cell')
+    .last()
+  await expect(eva.locator('.startlist-team')).toHaveText('Vážení 08:00')
+  await expect(eva).toHaveText('Vážení 08:00Začátek Po 10:15')
   await list.getByRole('button', { name: 'Harmonogram' }).click()
   await expect(list.locator('.startlist-group h3')).toHaveText([
     'Pondělí 21. prosince',

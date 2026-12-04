@@ -299,6 +299,7 @@ export const en: TranslationShape<typeof cs> = {
     schedule: 'Schedule',
     scheduleProvisional: 'Provisional schedule. The groups follow the start list.',
     session: 'Session',
+    sessionTimes: 'Weigh-in and start',
     weighIn: 'Weigh-in',
     introduction: 'Introduction',
     start: 'Start',

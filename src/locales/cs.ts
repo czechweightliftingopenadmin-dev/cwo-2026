@@ -289,6 +289,7 @@ export const cs = {
     schedule: 'Harmonogram',
     scheduleProvisional: 'Předběžný harmonogram. Rozdělení do skupin se řídí startovní listinou.',
     session: 'Skupina',
+    sessionTimes: 'Vážení a začátek',
     weighIn: 'Vážení',
     introduction: 'Nástup',
     start: 'Začátek',

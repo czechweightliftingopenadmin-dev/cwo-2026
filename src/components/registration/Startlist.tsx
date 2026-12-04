@@ -138,7 +138,18 @@ export function Startlist() {
   const sessions = new Map(schedule.map((group) => [group.id, group]))
   const session = (entry: StartlistEntry) => {
     const group = entry.group === null ? undefined : sessions.get(entry.group)
-    return group ? formatSessionStart(group.day, group.start, i18n.language) : '—'
+    if (!group) return '—'
+    // The weigh-in in small type, like a team under a name, then the start.
+    return (
+      <>
+        {group.weighIn && (
+          <span className="startlist-team">
+            {t('startlist.weighIn')} {group.weighIn}
+          </span>
+        )}
+        {t('startlist.start')} {formatSessionStart(group.day, group.start, i18n.language)}
+      </>
+    )
   }
   const filters: Filter[] =
     schedule.length > 0 ? ['women', 'men', 'teams', 'schedule'] : ['women', 'men', 'teams']
@@ -251,7 +262,7 @@ export function Startlist() {
                               </th>
                             </>
                           )}
-                          {showSession && <th scope="col">{t('startlist.session')}</th>}
+                          {showSession && <th scope="col">{t('startlist.sessionTimes')}</th>}
                         </tr>
                       </thead>
                       <tbody>
