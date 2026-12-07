@@ -490,3 +490,55 @@ test('the start list shows the schedule and each athlete’s session', async ({ 
   // A final start list has a final schedule.
   await expect(list).not.toContainText('Předběžný harmonogram')
 })
+
+test('a schedule before the final start list is clearly provisional', async ({ page }) => {
+  test.skip(!isVisible('startlist', afterEdits), 'Start list is switched off')
+  await page.route('**/api/startlist', (route) =>
+    json(route, 200, {
+      publishedAt: '2026-12-06T22:59:00Z',
+      isFinal: false,
+      entries: [
+        {
+          kind: 'individual',
+          teamName: null,
+          firstName: 'Eva',
+          lastName: 'Malá',
+          sex: 'F',
+          nationality: 'CZE',
+          weightClass: '49',
+          total: 120,
+          cwo: true,
+          amcr: false,
+          university: null,
+          group: 1,
+        },
+      ],
+      schedule: [
+        {
+          id: 1,
+          day: '2026-12-21',
+          weighIn: '08:00',
+          introduction: '10:00',
+          start: '10:15',
+          name: 'Ženy do 49 kg',
+          nameEn: 'Women 49 kg',
+          note: null,
+          noteEn: null,
+          competition: true,
+          count: 1,
+          categories: [{ sex: 'F', weightClass: '49', part: null, count: 1 }],
+        },
+      ],
+    }),
+  )
+  await page.clock.setFixedTime(afterEdits)
+  await page.goto('/#startlist')
+  const list = page.locator('#startlist')
+  await expect(
+    list.getByRole('columnheader', { name: 'Vážení a začátek (předběžně)' }),
+  ).toBeVisible()
+  await list.getByRole('button', { name: 'Předběžný harmonogram' }).click()
+  await expect(list.getByRole('note')).toHaveText(
+    'Předběžný harmonogram. Časy i rozdělení do skupin se ještě mohou změnit. Závazný harmonogram zveřejníme s finální startovní listinou.',
+  )
+})

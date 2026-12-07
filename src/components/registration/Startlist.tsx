@@ -52,7 +52,14 @@ function Schedule({ groups, isFinal }: { groups: ScheduleGroup[]; isFinal: boole
   const days = [...new Set(groups.map((group) => group.day))]
   return (
     <>
-      {!isFinal && <p className="muted-copy schedule-note">{t('startlist.scheduleProvisional')}</p>}
+      {!isFinal && (
+        <div className="notice notice-warning schedule-note" role="note">
+          <p>
+            <strong>{t('startlist.scheduleProvisionalTitle')}</strong>{' '}
+            {t('startlist.scheduleProvisional')}
+          </p>
+        </div>
+      )}
       {days.map((day) => (
         <div key={day} className="startlist-group">
           <h3>{formatScheduleDay(day, i18n.language)}</h3>
@@ -224,7 +231,9 @@ export function Startlist() {
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
                 >
-                  {t(`startlist.${value}`)}
+                  {value === 'schedule' && !data?.isFinal
+                    ? t('startlist.scheduleTabProvisional')
+                    : t(`startlist.${value}`)}
                 </button>
               ))}
             </div>
@@ -262,7 +271,15 @@ export function Startlist() {
                               </th>
                             </>
                           )}
-                          {showSession && <th scope="col">{t('startlist.sessionTimes')}</th>}
+                          {showSession && (
+                            <th scope="col">
+                              {t(
+                                data?.isFinal
+                                  ? 'startlist.sessionTimes'
+                                  : 'startlist.sessionTimesProvisional',
+                              )}
+                            </th>
+                          )}
                         </tr>
                       </thead>
                       <tbody>
