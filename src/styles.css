@@ -124,7 +124,9 @@ main:focus {
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--rail-width);
-  height: 100dvh;
+  /* The largest viewport: mobile browsers update 100dvh only after a fast scroll ends,
+     which left a strip of page below the rail. */
+  height: 100lvh;
   background: var(--surface);
   color: var(--ink);
   border-right: 1px solid var(--line);
@@ -251,7 +253,9 @@ main:focus {
 }
 .nav-content {
   position: absolute;
-  inset: 112px 0 0;
+  /* The visible height, so the menu's bottom stays above a mobile address bar. */
+  inset: 112px 0 auto;
+  height: calc(100dvh - 112px);
   padding: 22px 28px 28px;
   display: flex;
   flex-direction: column;
