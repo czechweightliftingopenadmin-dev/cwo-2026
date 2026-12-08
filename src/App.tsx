@@ -6,6 +6,7 @@ import { Hero } from './components/Hero'
 import { About } from './components/About'
 import { Venue } from './components/Venue'
 import { Contact } from './components/Contact'
+import { PartnerStrip, Partners } from './components/Partners'
 import { Registration } from './components/registration/Registration'
 import { Startlist } from './components/registration/Startlist'
 import { event } from './config/event'
@@ -35,11 +36,13 @@ export default function App() {
           </p>
         )}
         <Hero />
+        <PartnerStrip />
         <About />
         {isVisible('registration') && <Registration />}
         {isVisible('startlist') && <Startlist />}
         <Venue />
         <Contact />
+        <Partners />
         <footer className="footer">
           <span className="footer-brand">
             CWO <span>{event.year}</span>

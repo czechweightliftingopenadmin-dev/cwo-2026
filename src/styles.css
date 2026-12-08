@@ -1764,6 +1764,97 @@ main:focus {
   flex-shrink: 0;
   color: var(--cyan);
 }
+/* Partners: full-colour logos on white in both themes, like the white half of the banner. */
+.partners-section {
+  background: var(--surface);
+}
+/* One white tile per logo. Each tile's 1px shadow falls under its later neighbour,
+   so every line between tiles stays 1px and a short last row simply ends. */
+.partners-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1px;
+  list-style: none;
+}
+.partner-tile {
+  display: grid;
+  aspect-ratio: 3 / 2;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.partner-tile > .partner-link {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.partner-link {
+  display: block;
+  padding: 6px;
+}
+.partner-logo {
+  display: block;
+  width: calc(var(--logo-width) * var(--logo-scale, 1));
+  max-width: 100%;
+  height: auto;
+  transition: transform var(--duration);
+}
+a.partner-link:hover .partner-logo {
+  transform: scale(1.06);
+}
+/* The tiles are always white, so the light theme's cyan keeps the focus ring visible. */
+a.partner-link:focus-visible {
+  outline-color: #00677d;
+  outline-offset: -4px;
+}
+.partner-strip {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 0;
+  background: #ffffff;
+  border-top: 2px solid var(--line);
+}
+/* Logos fade into the white at the edges instead of being cut off. */
+.partner-strip::before,
+.partner-strip::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 8%;
+  pointer-events: none;
+}
+.partner-strip::before {
+  left: 0;
+  background: linear-gradient(90deg, #ffffff, rgb(255 255 255 / 0));
+}
+.partner-strip::after {
+  right: 0;
+  background: linear-gradient(270deg, #ffffff, rgb(255 255 255 / 0));
+}
+.partner-strip-track {
+  display: flex;
+  align-items: center;
+  gap: 64px;
+  width: max-content;
+  margin: 0;
+  /* The trailing gap keeps both halves equally wide, so the loop has no jump. */
+  padding: 0 64px 0 0;
+  list-style: none;
+  animation: partner-strip 70s linear infinite;
+}
+.partner-strip:hover .partner-strip-track {
+  animation-play-state: paused;
+}
+.partner-strip-track > li {
+  flex-shrink: 0;
+}
+@keyframes partner-strip {
+  to {
+    transform: translateX(-50%);
+  }
+}
 /* Shown everywhere except production, so the dev site is never mistaken for the real one. */
 .env-banner {
   margin: 0;
@@ -2016,6 +2107,21 @@ main:focus {
   .contact-card {
     padding: 22px 16px;
   }
+  .partners-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --logo-scale: 0.85;
+  }
+  .partner-tile > .partner-link {
+    padding: 14px;
+  }
+  .partner-strip {
+    padding: 14px 0;
+    --logo-scale: 0.75;
+  }
+  .partner-strip-track {
+    gap: 40px;
+    padding-right: 40px;
+  }
   .venue-address p {
     font-size: 15px;
   }
@@ -2046,5 +2152,12 @@ main:focus {
     scroll-behavior: auto !important;
     animation-duration: 0ms !important;
     transition-duration: 0ms !important;
+  }
+  /* Without motion the strip stands still and can be scrolled sideways instead. */
+  .partner-strip {
+    overflow-x: auto;
+  }
+  .partner-strip-track {
+    animation: none;
   }
 }

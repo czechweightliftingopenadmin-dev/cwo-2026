@@ -16,6 +16,7 @@ export const en: TranslationShape<typeof cs> = {
     startlist: 'Start list',
     venue: 'The venue',
     contact: 'Contact',
+    partners: 'Partners',
   },
   controls: {
     language: 'Page language',
@@ -321,6 +322,10 @@ export const en: TranslationShape<typeof cs> = {
       marketing: 'Marketing Director of the Competition',
       content: 'Content and Design Manager',
     },
+  },
+  partners: {
+    title: 'Partners',
+    newTab: 'Opens in a new tab',
   },
   env: {
     banner: 'Test version of the site. Registrations go to a test database and do not count.',

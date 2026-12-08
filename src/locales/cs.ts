@@ -12,6 +12,7 @@ export const cs = {
     startlist: 'Startovní listina',
     venue: 'Místo konání',
     contact: 'Kontakt',
+    partners: 'Partneři',
   },
   controls: {
     language: 'Jazyk stránky',
@@ -312,6 +313,10 @@ export const cs = {
       marketing: 'Marketingový ředitel soutěže',
       content: 'Content a Design manager',
     },
+  },
+  partners: {
+    title: 'Partneři',
+    newTab: 'Otevře se v nové kartě',
   },
   env: {
     banner: 'Testovací verze webu. Registrace se ukládají do testovací databáze a nepočítají se.',

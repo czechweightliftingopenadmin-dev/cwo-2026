@@ -24,16 +24,29 @@ const afterEvent = new Date('2026-12-30T12:00:00+01:00')
 
 describe('feature switches', () => {
   it('follow the dates in auto mode', () => {
-    expect(visibleSections(october, auto)).toEqual(['about', 'venue', 'contact'])
-    expect(visibleSections(november, auto)).toEqual(['about', 'registration', 'venue', 'contact'])
+    expect(visibleSections(october, auto)).toEqual(['about', 'venue', 'contact', 'partners'])
+    expect(visibleSections(november, auto)).toEqual([
+      'about',
+      'registration',
+      'venue',
+      'contact',
+      'partners',
+    ])
     expect(visibleSections(december, auto)).toEqual([
       'about',
       'registration',
       'startlist',
       'venue',
       'contact',
+      'partners',
     ])
-    expect(visibleSections(afterEvent, auto)).toEqual(['about', 'startlist', 'venue', 'contact'])
+    expect(visibleSections(afterEvent, auto)).toEqual([
+      'about',
+      'startlist',
+      'venue',
+      'contact',
+      'partners',
+    ])
     expect(editFormState(november, auto)).toBe('upcoming')
     expect(canChangeRegistration(november, auto)).toBe(true)
     expect(canChangeRegistration(october, auto)).toBe(false)
@@ -59,6 +72,7 @@ describe('feature switches', () => {
       'registration',
       'venue',
       'contact',
+      'partners',
     ])
     expect(isRegistrationOpen(october, production)).toBe(false)
     expect(isRegistrationOpen(november, production)).toBe(true)
