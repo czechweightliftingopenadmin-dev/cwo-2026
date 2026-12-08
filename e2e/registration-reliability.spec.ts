@@ -13,11 +13,11 @@ const athlete = {
   total: 150,
 }
 
-async function openChanges(page: Page, identifier: string, amOnly: boolean) {
+async function openChanges(page: Page, identifier: string, amOnly: boolean, tshirts = true) {
   await page.clock.setFixedTime(new Date('2026-11-20T12:00:00+01:00'))
   await page.route('**/api/lookup', (route) =>
     json(route, 200, {
-      permissions: { results: false, competitions: true },
+      permissions: { results: false, competitions: true, tshirts },
       registrations: [
         {
           kind: 'individual',
@@ -130,7 +130,8 @@ test('AM CR gains CWO without losing entered data after server, network or valid
       })
     return json(route, 200, { changed: 1, emailSent: false })
   })
-  const section = await openChanges(page, 'AM-ABCD-EFGH', true)
+  // After 8 December: the T-shirts are ordered, so adding CWO chooses no size.
+  const section = await openChanges(page, 'AM-ABCD-EFGH', true, false)
   await expect(
     section.getByRole('checkbox', { name: 'Akademické mistrovství ČR', exact: true }),
   ).toBeDisabled()
@@ -142,16 +143,11 @@ test('AM CR gains CWO without losing entered data after server, network or valid
     section.getByText('Číslo faktury má přesně 8 číslic.', { exact: true }),
   ).toBeVisible()
   await section.getByLabel('Číslo faktury', { exact: true }).fill('1234 5678')
-  await expect(section.getByLabel('Velikost trička (unisex)', { exact: true })).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  )
-  await choose(page, 'Velikost trička (unisex)', 'L')
+  await expect(section.getByLabel('Velikost trička (unisex)', { exact: true })).toHaveCount(0)
   for (let n = 0; n < 3; n++) {
     await section.getByRole('button', { name: 'Uložit změny' }).click()
     await expect(section.getByRole('alert')).toBeVisible()
     await expect(section.getByLabel('Číslo faktury', { exact: true })).toHaveValue('1234 5678')
-    await expect(section.getByLabel('Velikost trička (unisex)', { exact: true })).toContainText('L')
     await expect(
       section.getByRole('checkbox', { name: 'Czech Weightlifting Open', exact: true }),
     ).toBeChecked()
@@ -165,9 +161,10 @@ test('AM CR gains CWO without losing entered data after server, network or valid
     expect(request).toMatchObject({
       identifier: 'AM-ABCD-EFGH',
       email: 'jana@example.cz',
-      changes: [{ athleteId, addCwo: { invoiceNumber: '12345678', tshirtSize: 'L' } }],
+      changes: [{ athleteId, addCwo: { invoiceNumber: '12345678' } }],
     })
   expect((requests[0]!.changes as Record<string, unknown>[])[0]).not.toHaveProperty('total')
+  expect((requests[0]!.changes as { addCwo: object }[])[0]!.addCwo).not.toHaveProperty('tshirtSize')
 })
 
 for (const identifier of ['12345678', 'CW-ABCD-EFGH'])
