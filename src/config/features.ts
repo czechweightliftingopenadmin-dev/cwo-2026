@@ -27,6 +27,9 @@ const production = {
   editForm: 'auto',
   /** Sekce Startovní listina. 'auto': od 7. 12. */
   startlist: 'auto',
+  /** Výběr a změna velikosti trička (registrace, přidání CWO, změna). 'auto': jen do 7. 12.;
+   *  trička jsou objednaná 8. 12., pak se pole pro tričko nikde neukazuje. */
+  tshirts: 'auto',
 } satisfies Features
 
 /** Dev a lokální vývoj (větev dev, databáze cwo-dev): vše zapnuté, ať jde všechno testovat. */
@@ -35,6 +38,8 @@ const testing = {
   registrationForm: 'on',
   editForm: 'on',
   startlist: 'on',
+  /** Jako na produkci, ať je na dev vidět, že se trička už nevybírají. */
+  tshirts: 'auto',
 } satisfies Features
 
 // The server knows its environment from VERCEL_ENV; the page gets VITE_DEPLOY_ENV, set
@@ -49,7 +54,7 @@ export const features: Features = isProduction ? production : testing
 
 export type Switch = 'auto' | 'on' | 'off'
 export type Features = Record<
-  'registrationSection' | 'registrationForm' | 'editForm' | 'startlist',
+  'registrationSection' | 'registrationForm' | 'editForm' | 'startlist' | 'tshirts',
   Switch
 >
 
@@ -64,6 +69,9 @@ export const registrationFormState = (now = new Date(), config: Features = featu
 
 export const editFormState = (now = new Date(), config: Features = features) =>
   resolve(config.editForm, registrationWindows.edits, now)
+
+export const tshirtState = (now = new Date(), config: Features = features) =>
+  resolve(config.tshirts, registrationWindows.tshirts, now)
 
 /** The changes tab also allows adding a competition throughout registration.
  *  Explicitly switching edits off closes the whole changes tab. */

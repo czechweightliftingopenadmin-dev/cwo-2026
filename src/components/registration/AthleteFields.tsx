@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { tshirtState } from '../../config/features'
 import { tshirtSizes } from '../../config/registration'
 import { weightClassesFor } from '../../lib/registration/schema'
 import type { Sex } from '../../lib/registration/schema'
@@ -148,7 +149,8 @@ export function AthleteFields({ index, title, athlete, isTeam, errors, onChange 
             />
           )}
         </Field>
-        {athlete.cwo && (
+        {/* No size is chosen once the T-shirts are ordered (8 December). */}
+        {athlete.cwo && tshirtState() === 'open' && (
           <Field
             path={path('tshirtSize')}
             label={t('registration.tshirtSize')}

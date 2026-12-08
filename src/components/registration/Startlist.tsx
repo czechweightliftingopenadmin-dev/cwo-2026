@@ -27,23 +27,26 @@ const categoryOrder = (entry: StartlistEntry) => {
   return list.indexOf(entry.weightClass)
 }
 
-const byCategoryThenTotal = (a: StartlistEntry, b: StartlistEntry) =>
-  categoryOrder(a) - categoryOrder(b) ||
-  b.total - a.total ||
-  a.lastName.localeCompare(b.lastName, 'cs')
-
 interface Group {
   title: string
+  /** A or B when the category is split between two sessions. */
+  part: string | null
   entries: StartlistEntry[]
 }
 
-function groupBy(entries: StartlistEntry[], title: (entry: StartlistEntry) => string): Group[] {
-  const groups = new Map<string, StartlistEntry[]>()
+function groupBy(
+  entries: StartlistEntry[],
+  title: (entry: StartlistEntry) => string,
+  part: (entry: StartlistEntry) => string | null = () => null,
+): Group[] {
+  const groups = new Map<string, Group>()
   for (const entry of entries) {
-    const key = title(entry)
-    groups.set(key, [...(groups.get(key) ?? []), entry])
+    const key = `${title(entry)} ${part(entry) ?? ''}`
+    const group = groups.get(key) ?? { title: title(entry), part: part(entry), entries: [] }
+    group.entries.push(entry)
+    groups.set(key, group)
   }
-  return [...groups].map(([key, items]) => ({ title: key, entries: items }))
+  return [...groups.values()]
 }
 
 function Schedule({ groups, isFinal }: { groups: ScheduleGroup[]; isFinal: boolean }) {
@@ -143,12 +146,34 @@ export function Startlist() {
   const entries = data?.entries ?? []
   const schedule = data?.schedule ?? []
   const sessions = new Map(schedule.map((group) => [group.id, group]))
+  /** A or B for an athlete whose category is split between two sessions. */
+  const partOf = (entry: StartlistEntry) =>
+    (entry.group === null ? undefined : sessions.get(entry.group))?.categories.find(
+      (category) => category.sex === entry.sex && category.weightClass === entry.weightClass,
+    )?.part ?? null
+  const sessionOrder = (entry: StartlistEntry) => {
+    const group = entry.group === null ? undefined : sessions.get(entry.group)
+    return partOf(entry) && group ? `${group.day} ${group.start}` : ''
+  }
+  const partBadge = (part: string) => (
+    <span className="group-part" data-part={part}>
+      {t('startlist.groupPart', { part })}
+    </span>
+  )
+  const byCategoryThenTotal = (a: StartlistEntry, b: StartlistEntry) =>
+    categoryOrder(a) - categoryOrder(b) ||
+    // The two groups of a split category in the order they compete, not A before B.
+    sessionOrder(a).localeCompare(sessionOrder(b)) ||
+    b.total - a.total ||
+    a.lastName.localeCompare(b.lastName, 'cs')
   const session = (entry: StartlistEntry) => {
     const group = entry.group === null ? undefined : sessions.get(entry.group)
     if (!group) return '—'
-    // The weigh-in in small type, like a team under a name, then the start.
+    const part = partOf(entry)
+    // The group's letter, the weigh-in in small type, like a team under a name, then the start.
     return (
       <>
+        {part && partBadge(part)}
         {group.weighIn && (
           <span className="startlist-team">
             {t('startlist.weighIn')} {group.weighIn}
@@ -177,6 +202,7 @@ export function Startlist() {
             .filter((entry) => entry.sex === (filter === 'women' ? 'F' : 'M'))
             .sort(byCategoryThenTotal),
           (entry) => `${t(`startlist.${filter}`)} ${kg(entry.weightClass)}`,
+          partOf,
         )
 
   const mark = (value: boolean) => (
@@ -243,9 +269,14 @@ export function Startlist() {
               <p className="notice">{t('startlist.empty')}</p>
             ) : (
               groups.map((group) => (
-                <div key={group.title} className="startlist-group">
+                <div
+                  key={`${group.title} ${group.part ?? ''}`}
+                  className="startlist-group"
+                  data-part={group.part ?? undefined}
+                >
                   <h3>
                     {group.title}
+                    {group.part && partBadge(group.part)}
                     <span className="muted-copy">
                       {t('startlist.count', { count: group.entries.length })}
                     </span>

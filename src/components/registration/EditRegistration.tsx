@@ -137,7 +137,7 @@ export function EditRegistration() {
               ? {
                   addCwo: {
                     invoiceNumber: value.invoiceNumber.replace(/\s/g, ''),
-                    tshirtSize: value.tshirtSize,
+                    ...(value.tshirtSize ? { tshirtSize: value.tshirtSize } : {}),
                   },
                 }
               : {}),
@@ -279,23 +279,35 @@ export function EditRegistration() {
                           )}
                         </Field>
                       )}
-                      {value.cwo && (
-                        <Field
-                          path={tshirtPath}
-                          label={t('registration.tshirtSize')}
-                          error={errors[tshirtPath]}
-                        >
-                          {(props) => (
-                            <Select
-                              {...props}
-                              value={value.tshirtSize}
-                              placeholder={t('registration.choose')}
-                              options={tshirtSizes.map((size) => ({ value: size, label: size }))}
-                              onChange={(tshirtSize) => changeValue(athlete.id, { tshirtSize })}
-                            />
+                      {/* Once the T-shirts are ordered, no size is chosen; an ordered one shows. */}
+                      {!lookup.permissions.tshirts
+                        ? athlete.cwo &&
+                          athlete.tshirtSize && (
+                            <p className="window-note">
+                              {t('registration.reviewTshirtSize')}: {athlete.tshirtSize} ·{' '}
+                              {t('edit.tshirtFixed')}
+                            </p>
+                          )
+                        : value.cwo && (
+                            <Field
+                              path={tshirtPath}
+                              label={t('registration.tshirtSize')}
+                              error={errors[tshirtPath]}
+                            >
+                              {(props) => (
+                                <Select
+                                  {...props}
+                                  value={value.tshirtSize}
+                                  placeholder={t('registration.choose')}
+                                  options={tshirtSizes.map((size) => ({
+                                    value: size,
+                                    label: size,
+                                  }))}
+                                  onChange={(tshirtSize) => changeValue(athlete.id, { tshirtSize })}
+                                />
+                              )}
+                            </Field>
                           )}
-                        </Field>
-                      )}
                       {value.amcr && (
                         <Field
                           path={universityPath}

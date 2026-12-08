@@ -15,6 +15,7 @@ const auto: Features = {
   registrationForm: 'auto',
   editForm: 'auto',
   startlist: 'auto',
+  tshirts: 'auto',
 }
 const october = new Date('2026-10-22T12:00:00+02:00')
 const november = new Date('2026-11-20T12:00:00+01:00')

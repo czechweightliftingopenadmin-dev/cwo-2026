@@ -99,6 +99,7 @@ function setup(now: Date, overrides: Partial<Store> = {}, mailer?: Mailer) {
       registrationForm: 'auto',
       editForm: 'auto',
       startlist: 'auto',
+      tshirts: 'auto',
     },
   }
   return { deps, store, send }
@@ -273,7 +274,7 @@ describe('lookupRegistration', () => {
     const early = await lookupRegistration(post(lookup), setup(duringRegistration).deps)
     expect(early.status).toBe(200)
     expect(await early.json()).toMatchObject({
-      permissions: { results: false, competitions: true },
+      permissions: { results: false, competitions: true, tshirts: true },
     })
     const { deps } = setup(duringEdits, { recordLookupAttempt: vi.fn(async () => lookupLimit + 1) })
     expect((await lookupRegistration(post(lookup), deps)).status).toBe(429)
@@ -351,6 +352,66 @@ describe('updateRegistration', () => {
     expect(await response.json()).toEqual({ changed: 2, emailSent: true })
     expect(store.applyChanges).toHaveBeenCalledOnce()
     expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('no longer chooses or changes a T-shirt size from 8 December', async () => {
+    const tshirt = { ...update('61', 150), changes: [{ athleteId, tshirtSize: 'L' }] }
+    const { deps, store } = setup(duringEdits)
+    const lookedUp = await lookupRegistration(post(update('61', 150)), deps)
+    expect(await lookedUp.json()).toMatchObject({
+      permissions: { results: true, competitions: true, tshirts: false },
+    })
+    const blocked = await updateRegistration(post(tshirt), deps)
+    expect(blocked.status).toBe(403)
+    expect(await blocked.json()).toEqual({ error: 'tshirtClosed' })
+    expect(store.applyChanges).not.toHaveBeenCalled()
+
+    const amOnly: StoredRegistration = {
+      ...stored,
+      invoiceNumber: null,
+      athletes: [{ ...stored.athletes[0]!, cwo: false, amcr: true, tshirtSize: null }],
+    }
+    const addCwo = (tshirtSize?: string) => ({
+      identifier: 'CW-ABCD-EFGH',
+      email: 'jana@example.cz',
+      language: 'cs',
+      changes: [{ athleteId, addCwo: { invoiceNumber: '12345678', tshirtSize } }],
+    })
+    const adding = setup(duringEdits, { findRegistrations: vi.fn(async () => [amOnly]) })
+    // A size sent anyway, from a page opened before the T-shirts were ordered, is dropped.
+    for (const size of [undefined, 'M']) {
+      const added = await updateRegistration(post(addCwo(size)), adding.deps)
+      expect(added.status).toBe(200)
+    }
+    for (const [, , changes] of vi.mocked(adding.store.applyChanges).mock.calls)
+      expect(changes).toEqual([{ athleteId, addCwo: { invoiceNumber: '12345678' } }])
+
+    const early = setup(duringRegistration, { findRegistrations: vi.fn(async () => [amOnly]) })
+    const missing = await updateRegistration(post(addCwo()), early.deps)
+    expect(missing.status).toBe(400)
+    expect(await missing.json()).toMatchObject({
+      issues: [{ path: 'changes.0.addCwo.tshirtSize', message: 'required' }],
+    })
+    expect((await updateRegistration(post(tshirt), setup(duringRegistration).deps)).status).toBe(
+      200,
+    )
+
+    const created = setup(duringEdits)
+    const athlete = registration.athletes[0]!
+    for (const tshirtSize of [null, 'M'] as const) {
+      const response = await createRegistration(
+        post({ ...registration, athletes: [{ ...athlete, tshirtSize }] }),
+        created.deps,
+      )
+      expect(response.status).toBe(201)
+    }
+    for (const [stored] of vi.mocked(created.store.createRegistration).mock.calls)
+      expect(stored.athletes[0]!.tshirtSize).toBeNull()
+    const required = await createRegistration(
+      post({ ...registration, athletes: [{ ...athlete, tshirtSize: null }] }),
+      setup(duringRegistration).deps,
+    )
+    expect(required.status).toBe(400)
   })
 
   it('is closed after 15 December', async () => {

@@ -11,6 +11,9 @@ export const registrationWindows = {
   edits: { opensAt: '2026-12-07T00:00:00+01:00', closesAt: '2026-12-16T00:00:00+01:00' },
   /** The first snapshot is taken at the end of 6 December; see supabase/migrations. */
   startlist: { opensAt: '2026-12-07T00:00:00+01:00', closesAt: '2026-12-23T00:00:00+01:00' },
+  /** Choosing or changing a T-shirt size. The T-shirts were ordered on 8 December; from then
+   *  on new registrations and added CWO entries come without a size. */
+  tshirts: { opensAt: '2026-11-01T00:00:00+01:00', closesAt: '2026-12-08T00:00:00+01:00' },
 } as const satisfies Record<string, TimeWindow>
 
 export type WindowState = 'upcoming' | 'open' | 'closed'

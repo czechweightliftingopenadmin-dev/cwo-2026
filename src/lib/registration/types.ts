@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | 'changeConflict'
   | 'resultsClosed'
   | 'competitionsClosed'
+  | 'tshirtClosed'
   | 'closed'
   | 'notFound'
   | 'rateLimited'
@@ -47,7 +48,7 @@ export interface EditableRegistration {
 /** Lookup answer: every registration on the invoice that includes the e-mail. */
 export interface LookupResult {
   registrations: EditableRegistration[]
-  permissions: { results: boolean; competitions: boolean }
+  permissions: { results: boolean; competitions: boolean; tshirts: boolean }
 }
 
 export interface UpdatedRegistration {

@@ -3,13 +3,14 @@ import {
   editFormState,
   features,
   registrationFormState,
+  tshirtState,
 } from '../../src/config/features.js'
 import type { Features } from '../../src/config/features.js'
 import {
   generateAccessCode,
   lookupSchema,
   parseIdentifier,
-  registrationSchema,
+  registrationSchemaFor,
   toFieldIssues,
   updateSchema,
   weightClassesFor,
@@ -80,10 +81,11 @@ export const createRegistration = guard(async (request, deps) => {
       201,
     )
   }
-  if (registrationFormState(deps.now(), deps.features ?? features) !== 'open')
-    return apiError('closed')
+  const config = deps.features ?? features
+  if (registrationFormState(deps.now(), config) !== 'open') return apiError('closed')
 
-  const parsed = registrationSchema.safeParse(body)
+  const tshirts = tshirtState(deps.now(), config) === 'open'
+  const parsed = registrationSchemaFor({ tshirts }).safeParse(body)
   if (!parsed.success) return apiError('validation', toFieldIssues(parsed.error))
   const registration = parsed.data
 
@@ -135,9 +137,12 @@ async function authorise(
 function changePermissions(deps: Deps) {
   const config = deps.features ?? features
   const now = deps.now()
+  const competitions = registrationFormState(now, config) === 'open' && config.editForm !== 'off'
   return {
     results: editFormState(now, config) === 'open',
-    competitions: registrationFormState(now, config) === 'open' && config.editForm !== 'off',
+    competitions,
+    // The size of an ordered T-shirt is fixed; adding CWO still chooses one.
+    tshirts: competitions && tshirtState(now, config) === 'open',
   }
 }
 
@@ -190,11 +195,20 @@ export const updateRegistration = guard(async (request, deps) => {
       if (
         (change.addCwo ||
           change.addAmcr ||
-          (change.tshirtSize !== undefined && change.tshirtSize !== before.tshirtSize) ||
           (change.university !== undefined && change.university !== before.university)) &&
         !permissions.competitions
       )
         blocked = 'competitionsClosed'
+      if (
+        change.tshirtSize !== undefined &&
+        change.tshirtSize !== before.tshirtSize &&
+        !permissions.tshirts
+      )
+        blocked = permissions.competitions ? 'tshirtClosed' : 'competitionsClosed'
+      // Adding CWO needs a size while T-shirts are chosen; afterwards one sent is dropped.
+      if (change.addCwo && !change.addCwo.tshirtSize && permissions.tshirts)
+        issues.push({ path: `changes.${index}.addCwo.tshirtSize`, message: 'required' })
+      if (change.addCwo && !permissions.tshirts) delete change.addCwo.tshirtSize
       if (change.tshirtSize !== undefined && !before.cwo)
         issues.push({ path: `changes.${index}.tshirtSize`, message: 'invalid' })
       if (change.university !== undefined && !before.amcr)
@@ -210,7 +224,8 @@ export const updateRegistration = guard(async (request, deps) => {
     parseIdentifier(parsed.data.identifier)!,
     parsed.data.email,
     parsed.data.changes,
-    permissions,
+    // T-shirt changes are checked above; the database only knows the two windows.
+    { results: permissions.results, competitions: permissions.competitions },
   )
   if ('error' in applied) {
     const invoiceIssues =

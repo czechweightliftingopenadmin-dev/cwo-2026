@@ -1666,6 +1666,24 @@ main:focus {
 .startlist-group h3 .muted-copy {
   font-family: var(--font-sans);
 }
+/* A category split between two sessions. A and B look the same on purpose: neither group
+   should read as the lesser one; only the letter tells them apart. */
+.group-part {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font: 700 12px/1.4 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.startlist-group h3 .group-part {
+  align-self: center;
+}
+.data-table td .group-part {
+  margin-bottom: 4px;
+}
 /* Team members also lift in their category; the team shows under the name. */
 .startlist-team {
   display: block;

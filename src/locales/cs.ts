@@ -111,11 +111,11 @@ export const cs = {
       'Vyplň přihlášku v Google formuláři. Poté dostaneš fakturu, kterou zaplatíš podle uvedených pokynů. Číslo faktury si uschovej pro další krok.',
     stepRegisterTitle: 'Doplň údaje závodníka na tomto webu',
     stepRegister:
-      'Po zaplacení se vrať sem a do formuláře níže zadej číslo faktury a údaje k závodu: kategorii, předpokládaný dvojboj, kontakty a velikost trička. Samotná přihláška v Google formuláři tento krok nenahrazuje.',
+      'Po zaplacení se vrať sem a do formuláře níže zadej číslo faktury a údaje k závodu: kategorii, předpokládaný dvojboj a kontakty. Samotná přihláška v Google formuláři tento krok nenahrazuje.',
     amcrNote:
       'Jdeš pouze na AM ČR? Vyplň rovnou formulář níže. Google přihláška ani faktura nejsou potřeba. Pro účast i v CWO projdi oba kroky výše.',
     stepConfirm:
-      'Přijde ti potvrzení e-mailem. Přes Změnu registrace můžeš doplnit druhou soutěž, školu nebo tričko. Od {{from}} do {{to}} můžeš změnit i hmotnostní kategorii a dvojboj.',
+      'Přijde ti potvrzení e-mailem. Přes Změnu registrace můžeš doplnit druhou soutěž nebo školu. Od {{from}} do {{to}} můžeš změnit i hmotnostní kategorii a dvojboj.',
     applyLink: 'Přihláška a platba',
     detailsLink: 'Už mám zaplaceno — doplnit údaje',
     detailsTitle: 'Doplnění údajů závodníka',
@@ -187,7 +187,7 @@ export const cs = {
     errorSummary_other: 'Oprav prosím {{count}} chyb ve formuláři.',
     reviewTitle: 'Zkontroluj údaje',
     reviewText:
-      'Zkontroluj hlavně jméno, datum narození a kontakty. Soutěž, školu a tričko můžeš později doplnit přes Změnu registrace; kategorii a dvojboj v termínu pro změny.',
+      'Zkontroluj hlavně jméno, datum narození a kontakty. Soutěž a školu můžeš později doplnit přes Změnu registrace, kategorii a dvojboj v termínu pro změny.',
     back: 'Upravit údaje',
     submit: 'Odeslat registraci',
     submitting: 'Odesílám…',
@@ -225,7 +225,9 @@ export const cs = {
         'Registrace se mezitím změnila nebo tuto změnu nelze provést. Načti ji znovu; s opravou faktury nebo osobních údajů pomůžou organizátoři.',
       resultsClosed: 'Hmotnostní kategorii a dvojboj lze měnit jen v termínu 7.–15. 12.',
       competitionsClosed:
-        'Termín pro přidání soutěže nebo změnu školy a trička už není otevřený. Napiš organizátorům.',
+        'Termín pro přidání soutěže nebo změnu školy už není otevřený. Napiš organizátorům.',
+      tshirtClosed:
+        'Velikost trička už změnit nejde, trička jsou objednaná. Pokud je to nutné, napiš organizátorům.',
       duplicateEmail: 'Každý člen týmu potřebuje vlastní e-mail.',
       closed: 'Teď to nejde. Registrace nebo změny nejsou otevřené.',
       notFound: 'Registraci jsme nenašli. Zkontroluj číslo faktury nebo kód a e-mail.',
@@ -238,12 +240,13 @@ export const cs = {
     upcoming: 'Změny budou možné od {{date}}.',
     closed: 'Změny už nejsou možné. Napiš prosím organizátorům.',
     intro:
-      'Zadej číslo faktury nebo kód z potvrzovacího e-mailu a e-mail z registrace. Do {{date}} můžeš přidat CWO či AM ČR a upravit školu nebo tričko. Kategorii a dvojboj lze měnit 7.–15. 12.',
+      'Zadej číslo faktury nebo kód z potvrzovacího e-mailu a e-mail z registrace. Do {{date}} můžeš přidat CWO či AM ČR a upravit školu. Kategorii a dvojboj lze měnit 7.–15. 12. Velikost trička už změnit nejde.',
     participationHint:
       'Můžeš přidat další soutěž a doplnit potřebné údaje. Už přidané soutěže zůstávají zachované; zrušení účasti, změnu faktury nebo osobních údajů řeš s organizátory.',
     resultsWindow:
       'Hmotnostní kategorii a dvojboj lze měnit od {{from}} do {{to}}. Ostatní dostupné údaje můžeš doplnit už teď.',
-    detailsClosed: 'Přidání soutěže a úpravy školy či trička jsou nyní uzavřené.',
+    detailsClosed: 'Přidání soutěže a úpravy školy jsou nyní uzavřené.',
+    tshirtFixed: 'trička jsou objednaná, velikost už nejde změnit',
     invoiceHint:
       'Číslo zaplacené faktury za CWO (8 číslic). Původní registrace AM ČR i její kód zůstanou zachované.',
     openChanges: 'Otevřít změnu registrace',
@@ -292,6 +295,7 @@ export const cs = {
     scheduleProvisional:
       'Časy i rozdělení do skupin se ještě mohou změnit. Závazný harmonogram zveřejníme s finální startovní listinou.',
     session: 'Skupina',
+    groupPart: 'Skupina {{part}}',
     sessionTimes: 'Vážení a začátek',
     sessionTimesProvisional: 'Vážení a začátek (předběžně)',
     weighIn: 'Vážení',

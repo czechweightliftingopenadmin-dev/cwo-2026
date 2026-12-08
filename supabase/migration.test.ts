@@ -390,12 +390,12 @@ describe('identity protection and competition changes', () => {
     ])
   })
 
-  it('rejects missing invoice, T-shirt or school without changing anything', async () => {
+  it('rejects a missing invoice or an invalid T-shirt without changing anything', async () => {
     await create({ invoiceNumber: null, accessCode: 'AM-AAAA-AAAA' }, [amOnly()])
     const athleteId = await onlyAthlete()
     for (const addCwo of [
       { tshirtSize: 'M' },
-      { invoiceNumber: '12345678' },
+      { invoiceNumber: '12345678', tshirtSize: 'XXXL' },
       { invoiceNumber: 'bad', tshirtSize: 'M' },
     ]) {
       await expect(applyChanges('AM-AAAA-AAAA', [{ athleteId, addCwo }])).rejects.toMatchObject({
@@ -405,6 +405,16 @@ describe('identity protection and competition changes', () => {
     expect((await db.query('select cwo from public.athletes')).rows).toEqual([{ cwo: false }])
     expect((await db.query('select invoice_number from public.registrations')).rows).toEqual([
       { invoice_number: null },
+    ])
+  })
+
+  it('adds CWO without a T-shirt once the T-shirts are ordered', async () => {
+    await create({ invoiceNumber: null, accessCode: 'AM-AAAA-AAAA' }, [amOnly()])
+    const athleteId = await onlyAthlete()
+    const addCwo = { invoiceNumber: '12345678' }
+    expect((await applyChanges('AM-AAAA-AAAA', [{ athleteId, addCwo }])).changed).toBe(1)
+    expect((await db.query('select cwo, tshirt_size from public.athletes')).rows).toEqual([
+      { cwo: true, tshirt_size: null },
     ])
   })
 

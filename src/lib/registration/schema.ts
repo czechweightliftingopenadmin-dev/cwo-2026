@@ -30,118 +30,129 @@ export const totalSchema = z
   .max(500, 'totalRange')
 const universityCodes: readonly string[] = universities.map((university) => university.code)
 
-export const athleteSchema = z
-  .object({
-    firstName: text(60),
-    lastName: text(60),
-    birthDate: z.string().min(1, 'required').pipe(z.iso.date('invalidDate')),
-    sex: z.enum(['M', 'F'], 'required'),
-    nationality: z.enum(countryCodes, 'required'),
-    weightClass: z.string(),
-    total: totalSchema,
-    email: emailSchema,
-    phone: z
-      .string()
-      .trim()
-      .min(1, 'required')
-      .regex(/^\+?[\d\s()-]{9,20}$/, 'invalidPhone'),
-    tshirtSize: z.enum(tshirtSizes).nullable(),
-    cwo: z.boolean(),
-    amcr: z.boolean(),
-    university: z.string().nullable(),
-  })
-  // Runs even when single fields are invalid, so every error shows at once. The value
-  // may then be incomplete, hence the defensive checks.
-  .superRefine(
-    (athlete, ctx) => {
-      const issue = (path: string, message: string) =>
-        ctx.addIssue({ code: 'custom', path: [path], message })
-      if (/^\d{4}-\d{2}-\d{2}$/.test(String(athlete.birthDate))) {
-        const birthYear = Number(athlete.birthDate.slice(0, 4))
-        if (birthYear < 1920 || new Date(athlete.birthDate) > new Date()) {
-          issue('birthDate', 'invalidDate')
-        } else if (
-          athlete.sex === 'M' &&
-          minimumMenAge.competitionYear - birthYear < minimumMenAge.years
-        ) {
-          issue('birthDate', 'tooYoung')
+/** While T-shirts can be chosen, CWO needs a size; afterwards any size sent is dropped. */
+interface SchemaOptions {
+  tshirts: boolean
+}
+
+const athleteSchemaFor = ({ tshirts }: SchemaOptions) =>
+  z
+    .object({
+      firstName: text(60),
+      lastName: text(60),
+      birthDate: z.string().min(1, 'required').pipe(z.iso.date('invalidDate')),
+      sex: z.enum(['M', 'F'], 'required'),
+      nationality: z.enum(countryCodes, 'required'),
+      weightClass: z.string(),
+      total: totalSchema,
+      email: emailSchema,
+      phone: z
+        .string()
+        .trim()
+        .min(1, 'required')
+        .regex(/^\+?[\d\s()-]{9,20}$/, 'invalidPhone'),
+      tshirtSize: z.enum(tshirtSizes).nullable(),
+      cwo: z.boolean(),
+      amcr: z.boolean(),
+      university: z.string().nullable(),
+    })
+    // Runs even when single fields are invalid, so every error shows at once. The value
+    // may then be incomplete, hence the defensive checks.
+    .superRefine(
+      (athlete, ctx) => {
+        const issue = (path: string, message: string) =>
+          ctx.addIssue({ code: 'custom', path: [path], message })
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(athlete.birthDate))) {
+          const birthYear = Number(athlete.birthDate.slice(0, 4))
+          if (birthYear < 1920 || new Date(athlete.birthDate) > new Date()) {
+            issue('birthDate', 'invalidDate')
+          } else if (
+            athlete.sex === 'M' &&
+            minimumMenAge.competitionYear - birthYear < minimumMenAge.years
+          ) {
+            issue('birthDate', 'tooYoung')
+          }
         }
-      }
-      if (
-        (athlete.sex === 'M' || athlete.sex === 'F') &&
-        !weightClassesFor(athlete.sex).includes(athlete.weightClass)
-      )
-        issue('weightClass', 'required')
-      if (athlete.cwo === true && !athlete.tshirtSize) issue('tshirtSize', 'required')
-      if (athlete.amcr === true && !universityCodes.includes(athlete.university ?? ''))
-        issue('university', 'required')
-    },
-    { when: () => true },
-  )
-  .transform((athlete) => ({
-    ...athlete,
-    tshirtSize: athlete.cwo ? athlete.tshirtSize : null,
-    university: athlete.amcr ? athlete.university : null,
-  }))
+        if (
+          (athlete.sex === 'M' || athlete.sex === 'F') &&
+          !weightClassesFor(athlete.sex).includes(athlete.weightClass)
+        )
+          issue('weightClass', 'required')
+        if (tshirts && athlete.cwo === true && !athlete.tshirtSize) issue('tshirtSize', 'required')
+        if (athlete.amcr === true && !universityCodes.includes(athlete.university ?? ''))
+          issue('university', 'required')
+      },
+      { when: () => true },
+    )
+    .transform((athlete) => ({
+      ...athlete,
+      tshirtSize: tshirts && athlete.cwo ? athlete.tshirtSize : null,
+      university: athlete.amcr ? athlete.university : null,
+    }))
+
+export const athleteSchema = athleteSchemaFor({ tshirts: true })
 
 export const languageSchema = z.enum(['cs', 'en']).catch('cs')
 
-export const registrationSchema = z
-  .object({
-    kind: z.enum(['individual', 'team']),
-    teamName: z.string().trim().max(60, 'tooLong').nullable(),
-    invoiceNumber: z.string().trim().nullable(),
-    athletes: z.array(athleteSchema),
-    consent: z.literal(true, 'consentRequired'),
-    language: languageSchema,
-  })
-  .superRefine(
-    (registration, ctx) => {
-      const issue = (path: (string | number)[], message: string) =>
-        ctx.addIssue({ code: 'custom', path, message })
-      const athletes: Partial<z.output<typeof athleteSchema>>[] = Array.isArray(
-        registration.athletes,
-      )
-        ? registration.athletes
-        : []
-      if (registration.kind === 'team') {
-        if (!registration.teamName) issue(['teamName'], 'required')
-        if (athletes.length < teamSize.min || athletes.length > teamSize.max)
-          issue(['athletes'], 'teamSize')
-        athletes.forEach((athlete, index) => {
-          if (athlete?.cwo !== true) issue(['athletes', index, 'cwo'], 'teamMembersInCwo')
-          // Members are different people, so their e-mails must differ too.
-          const email = String(athlete?.email ?? '')
-            .trim()
-            .toLowerCase()
-          const earlier = athletes.slice(0, index).map((other) =>
-            String(other?.email ?? '')
+export const registrationSchemaFor = (options: SchemaOptions) =>
+  z
+    .object({
+      kind: z.enum(['individual', 'team']),
+      teamName: z.string().trim().max(60, 'tooLong').nullable(),
+      invoiceNumber: z.string().trim().nullable(),
+      athletes: z.array(athleteSchemaFor(options)),
+      consent: z.literal(true, 'consentRequired'),
+      language: languageSchema,
+    })
+    .superRefine(
+      (registration, ctx) => {
+        const issue = (path: (string | number)[], message: string) =>
+          ctx.addIssue({ code: 'custom', path, message })
+        const athletes: Partial<z.output<typeof athleteSchema>>[] = Array.isArray(
+          registration.athletes,
+        )
+          ? registration.athletes
+          : []
+        if (registration.kind === 'team') {
+          if (!registration.teamName) issue(['teamName'], 'required')
+          if (athletes.length < teamSize.min || athletes.length > teamSize.max)
+            issue(['athletes'], 'teamSize')
+          athletes.forEach((athlete, index) => {
+            if (athlete?.cwo !== true) issue(['athletes', index, 'cwo'], 'teamMembersInCwo')
+            // Members are different people, so their e-mails must differ too.
+            const email = String(athlete?.email ?? '')
               .trim()
-              .toLowerCase(),
-          )
-          if (email && earlier.includes(email))
-            issue(['athletes', index, 'email'], 'duplicateEmail')
-        })
-      } else {
-        if (athletes.length !== 1) issue(['athletes'], 'individualSize')
-        if (athletes[0] && athletes[0].cwo !== true && athletes[0].amcr !== true)
-          issue(['athletes', 0, 'cwo'], 'competitionRequired')
-      }
-      if (athletes.some((athlete) => athlete?.cwo === true)) {
-        if (!registration.invoiceNumber) issue(['invoiceNumber'], 'required')
-        else if (!invoicePattern.test(registration.invoiceNumber))
-          issue(['invoiceNumber'], 'invoiceFormat')
-      }
-    },
-    { when: () => true },
-  )
-  .transform((registration) => ({
-    ...registration,
-    teamName: registration.kind === 'team' ? registration.teamName : null,
-    invoiceNumber: registration.athletes.some((athlete) => athlete.cwo)
-      ? registration.invoiceNumber
-      : null,
-  }))
+              .toLowerCase()
+            const earlier = athletes.slice(0, index).map((other) =>
+              String(other?.email ?? '')
+                .trim()
+                .toLowerCase(),
+            )
+            if (email && earlier.includes(email))
+              issue(['athletes', index, 'email'], 'duplicateEmail')
+          })
+        } else {
+          if (athletes.length !== 1) issue(['athletes'], 'individualSize')
+          if (athletes[0] && athletes[0].cwo !== true && athletes[0].amcr !== true)
+            issue(['athletes', 0, 'cwo'], 'competitionRequired')
+        }
+        if (athletes.some((athlete) => athlete?.cwo === true)) {
+          if (!registration.invoiceNumber) issue(['invoiceNumber'], 'required')
+          else if (!invoicePattern.test(registration.invoiceNumber))
+            issue(['invoiceNumber'], 'invoiceFormat')
+        }
+      },
+      { when: () => true },
+    )
+    .transform((registration) => ({
+      ...registration,
+      teamName: registration.kind === 'team' ? registration.teamName : null,
+      invoiceNumber: registration.athletes.some((athlete) => athlete.cwo)
+        ? registration.invoiceNumber
+        : null,
+    }))
+
+export const registrationSchema = registrationSchemaFor({ tshirts: true })
 
 export type RegistrationInput = z.input<typeof registrationSchema>
 export type Registration = z.output<typeof registrationSchema>
@@ -170,7 +181,8 @@ export const updateSchema = lookupSchema.extend({
           addCwo: z
             .object({
               invoiceNumber: z.string().trim().regex(invoicePattern, 'invoiceFormat'),
-              tshirtSize: z.enum(tshirtSizes, 'required'),
+              // Required by the server only while T-shirts can still be chosen.
+              tshirtSize: z.enum(tshirtSizes, 'required').optional(),
             })
             .optional(),
           addAmcr: z

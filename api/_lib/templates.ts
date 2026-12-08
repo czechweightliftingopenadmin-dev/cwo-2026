@@ -21,7 +21,7 @@ const copy = {
     access: (identifier: string, opens: string, closes: string) =>
       `Registraci otevřeš pomocí ${identifier} a e-mailu, na který přišla tato zpráva. Od ${opens} do ${closes} můžeš změnit hmotnostní kategorii a dvojboj.`,
     participation: (closes: string) =>
-      `Do ${closes} můžeš přes Změnu registrace přidat CWO (s číslem zaplacené faktury a tričkem) nebo AM ČR (s výběrem školy) a upravit školu či tričko.`,
+      `Do ${closes} můžeš přes Změnu registrace přidat CWO (s číslem zaplacené faktury) nebo AM ČR (s výběrem školy) a upravit školu. Velikost trička už změnit nejde.`,
     invoiceIdentifier: (invoice: string) => `číslo faktury ${invoice}`,
     codeIdentifier: (code: string) => `kód registrace ${code}`,
     otherChanges: 'Jiné změny ti zařídí organizátoři, stačí odpovědět na tento e-mail.',
@@ -59,7 +59,7 @@ const copy = {
     access: (identifier: string, opens: string, closes: string) =>
       `Open your registration using ${identifier}, together with the e-mail address this message was sent to. From ${opens} to ${closes}, you can change your bodyweight category and total.`,
     participation: (closes: string) =>
-      `Until ${closes}, use Change registration to add CWO (with your paid invoice number and T-shirt size) or AM ČR (with your university), or update your university or T-shirt size.`,
+      `Until ${closes}, use Change registration to add CWO (with your paid invoice number) or AM ČR (with your university), or update your university. The T-shirt size can no longer be changed.`,
     invoiceIdentifier: (invoice: string) => `invoice number ${invoice}`,
     codeIdentifier: (code: string) => `registration code ${code}`,
     otherChanges: 'For any other change, reply to this e-mail and the organisers will help.',

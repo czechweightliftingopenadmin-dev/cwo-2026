@@ -117,11 +117,11 @@ export const en: TranslationShape<typeof cs> = {
       'Complete the Google application form. You will then receive an invoice; pay it following the instructions provided. Keep the invoice number for the next step.',
     stepRegisterTitle: 'Add your athlete details on this website',
     stepRegister:
-      'After paying, return here and enter your invoice number and competition details in the form below: bodyweight category, expected total, contact details and T-shirt size. Completing the Google application does not replace this step.',
+      'After paying, return here and enter your invoice number and competition details in the form below: bodyweight category, expected total and contact details. Completing the Google application does not replace this step.',
     amcrNote:
       'Competing only in AM ČR? Complete the form below directly. You do not need the Google application or an invoice. To compete in CWO as well, complete both steps above.',
     stepConfirm:
-      'You will receive a confirmation e-mail. Use Change registration to add the other competition, university or T-shirt details. From {{from}} to {{to}}, you can also change your bodyweight category and total.',
+      'You will receive a confirmation e-mail. Use Change registration to add the other competition or your university. From {{from}} to {{to}}, you can also change your bodyweight category and total.',
     applyLink: 'Application and payment',
     detailsLink: 'Already paid — add athlete details',
     detailsTitle: 'Athlete details',
@@ -193,7 +193,7 @@ export const en: TranslationShape<typeof cs> = {
     errorSummary_other: 'Please fix {{count}} errors in the form.',
     reviewTitle: 'Check your details',
     reviewText:
-      'Check your name, date of birth and contact details carefully. You can add a competition, university and T-shirt details later using Change registration; category and total changes have a separate editing window.',
+      'Check your name, date of birth and contact details carefully. You can add a competition and university later using Change registration; category and total changes have a separate editing window.',
     back: 'Edit details',
     submit: 'Submit registration',
     submitting: 'Submitting…',
@@ -233,7 +233,9 @@ export const en: TranslationShape<typeof cs> = {
       resultsClosed:
         'Bodyweight category and total changes are only available from 7 to 15 December.',
       competitionsClosed:
-        'Adding competitions or changing university and T-shirt details is not open now. Please contact the organisers.',
+        'Adding competitions or changing university details is not open now. Please contact the organisers.',
+      tshirtClosed:
+        'The T-shirt size can no longer be changed because the T-shirts have been ordered. If it is necessary, contact the organisers.',
       duplicateEmail: 'Each team member needs their own e-mail.',
       closed: 'This is not possible now. Registration or changes are not open.',
       notFound:
@@ -247,13 +249,13 @@ export const en: TranslationShape<typeof cs> = {
     upcoming: 'Changes will be possible from {{date}}.',
     closed: 'Changes are no longer possible. Please contact the organisers.',
     intro:
-      'Enter your invoice number or the code from your confirmation e-mail, together with the e-mail from your registration. Until {{date}}, you can add CWO or AM ČR and update your university or T-shirt size. Category and total changes are available from 7 to 15 December.',
+      'Enter your invoice number or the code from your confirmation e-mail, together with the e-mail from your registration. Until {{date}}, you can add CWO or AM ČR and update your university. Category and total changes are available from 7 to 15 December. The T-shirt size can no longer be changed.',
     participationHint:
       'You can add another competition and fill in the required details. Existing entries stay selected; contact the organisers to cancel participation or correct an invoice or personal details.',
     resultsWindow:
       'Bodyweight category and total changes are available from {{from}} to {{to}}. You can fill in the other available details now.',
-    detailsClosed:
-      'Adding competitions and changing university or T-shirt details is currently closed.',
+    detailsClosed: 'Adding competitions and changing university details is currently closed.',
+    tshirtFixed: 'T-shirts have been ordered; the size can no longer be changed',
     invoiceHint:
       'The paid CWO invoice number (8 digits). Your original AM ČR registration and its code will stay valid.',
     openChanges: 'Open Change registration',
@@ -302,6 +304,7 @@ export const en: TranslationShape<typeof cs> = {
     scheduleProvisional:
       'Times and groups may still change. The final schedule will be published with the final start list.',
     session: 'Session',
+    groupPart: 'Group {{part}}',
     sessionTimes: 'Weigh-in and start',
     sessionTimesProvisional: 'Weigh-in and start (provisional)',
     weighIn: 'Weigh-in',

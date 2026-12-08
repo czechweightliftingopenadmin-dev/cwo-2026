@@ -17,6 +17,7 @@ const statuses: Record<ApiErrorCode, number> = {
   changeConflict: 409,
   resultsClosed: 403,
   competitionsClosed: 403,
+  tshirtClosed: 403,
   rateLimited: 429,
   server: 500,
 }

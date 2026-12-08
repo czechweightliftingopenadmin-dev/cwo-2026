@@ -5,7 +5,8 @@ import { teamSize, universities } from '../../config/registration'
 import { registerAthletes } from '../../lib/registration/api'
 import type { ClientErrorCode } from '../../lib/registration/api'
 import { countryName, formatBirthDate, kg } from '../../lib/registration/format'
-import { registrationSchema, toFieldIssues } from '../../lib/registration/schema'
+import { tshirtState } from '../../config/features'
+import { registrationSchemaFor, toFieldIssues } from '../../lib/registration/schema'
 import type { CreatedRegistration } from '../../lib/registration/types'
 import { AthleteFields } from './AthleteFields'
 import {
@@ -92,7 +93,8 @@ export function RegistrationForm({ onEdit }: { onEdit?: () => void }) {
 
   function review(e: FormEvent) {
     e.preventDefault()
-    const parsed = registrationSchema.safeParse(toInput(draft, i18n.language))
+    const tshirts = tshirtState() === 'open'
+    const parsed = registrationSchemaFor({ tshirts }).safeParse(toInput(draft, i18n.language))
     if (!parsed.success) return showErrors(toErrors(toFieldIssues(parsed.error)))
     setErrors({})
     setSubmitError(null)
@@ -391,7 +393,8 @@ function Review({ draft }: { draft: Draft }) {
             [athlete.cwo && 'CWO', athlete.amcr && 'AM ČR'].filter(Boolean).join(' + '),
           ],
         ]
-        if (athlete.cwo) facts.push([t('registration.reviewTshirtSize'), athlete.tshirtSize])
+        if (athlete.cwo && athlete.tshirtSize && tshirtState() === 'open')
+          facts.push([t('registration.reviewTshirtSize'), athlete.tshirtSize])
         facts.push(
           [t('registration.email'), athlete.email.trim().toLowerCase(), true],
           [t('registration.phone'), athlete.phone.trim(), true],
