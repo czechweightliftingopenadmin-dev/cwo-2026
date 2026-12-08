@@ -180,9 +180,12 @@ main:focus {
 .rail-prompt > span {
   display: none;
 }
+/* Sized by the small viewport, so the lettering stays put while a mobile browser's
+   address bar slides in and out and the sidebar's 100dvh changes. */
 .rail-brand {
   position: absolute;
-  inset: 120px 28px 32px;
+  inset: 120px 28px auto;
+  height: calc(100svh - 152px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1022,7 +1025,10 @@ main:focus {
   opacity: 0.6;
   cursor: progress;
 }
+/* Relative, so the absolutely positioned screen-reader text in cells is clipped too;
+   otherwise it sits past the scroller and mobile Chrome widens the whole page. */
 .table-scroll {
+  position: relative;
   overflow-x: auto;
 }
 .data-table {
@@ -1955,7 +1961,8 @@ a.partner-link:focus-visible {
     width: min(350px, calc(100vw - 12px));
   }
   .rail-brand {
-    inset: 112px 6px 24px;
+    inset: 112px 6px auto;
+    height: calc(100svh - 136px);
   }
   .rail-words {
     font-size: 20px;
