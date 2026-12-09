@@ -282,7 +282,25 @@ export function Startlist() {
                     </span>
                   </h3>
                   <div className="table-scroll">
-                    <table className="data-table">
+                    <table
+                      className="data-table startlist-table"
+                      data-layout={isTeams ? 'team' : showSession ? 'session' : 'category'}
+                    >
+                      {/* Fixed widths, so every category lines up instead of fitting its own names. */}
+                      <colgroup>
+                        <col />
+                        <col className="col-nationality" />
+                        {isTeams && <col className="col-category" />}
+                        <col className="col-total" />
+                        {!isTeams && (
+                          <>
+                            <col className="col-university" />
+                            <col className="col-mark" />
+                            <col className="col-mark" />
+                          </>
+                        )}
+                        {showSession && <col className="col-session" />}
+                      </colgroup>
                       <thead>
                         <tr>
                           <th scope="col">{t('startlist.name')}</th>

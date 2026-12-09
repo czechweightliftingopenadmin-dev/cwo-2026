@@ -1708,6 +1708,36 @@ main:focus {
   width: 4.5em;
   text-align: center;
 }
+/* Every category has its own table; fixed columns keep them aligned, like the schedule. */
+.startlist-table {
+  table-layout: fixed;
+  min-width: 480px;
+}
+.startlist-table[data-layout='session'] {
+  min-width: 660px;
+}
+.startlist-table th[scope='row'],
+.startlist-table thead th {
+  white-space: normal;
+}
+.startlist-table .col-nationality {
+  width: 5.5rem;
+}
+.startlist-table .col-category {
+  width: 7rem;
+}
+.startlist-table .col-total {
+  width: 6rem;
+}
+.startlist-table .col-university {
+  width: 5rem;
+}
+.startlist-table .col-mark {
+  width: 3.5rem;
+}
+.startlist-table .col-session {
+  width: 8.5rem;
+}
 @container (max-width: 900px) {
   .athlete-list[data-layout='team'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
