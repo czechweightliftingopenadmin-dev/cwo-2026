@@ -996,18 +996,46 @@ describe('schedule', () => {
     expect(await rank(188)).toBe('69 kg B')
   })
 
+  it('moves the line between A and B of a split class before anyone leaves the class', async () => {
+    await women('61', [150, 149, 148])
+    await women('69', range(29, 260)) // A 12, B 17: with 61 kg, 20 in a group for 18
+    const rows = await schedule()
+    // A has room, so the two best of 69 kg B move up instead of anyone leaving the class.
+    expect(rows[2]).toMatchObject({ prihlaseno: 18, slozeni: '61 kg: 3, 69 kg B: 15' })
+    expect(rows[3]).toMatchObject({ prihlaseno: 14, slozeni: '69 kg A: 14', varovani: null })
+    const rank = async (total: number) =>
+      (
+        await db.query<{ vahovka: string; zpusob: string }>(
+          `select vahovka, zpusob from public.harmonogram_zavodnici where dvojboj = $1 and pohlavi = 'Ženy'`,
+          [total],
+        )
+      ).rows[0]
+    expect(await rank(247)).toEqual({ vahovka: '69 kg A', zpusob: 'pravidlo' })
+    expect(await rank(246)).toEqual({ vahovka: '69 kg B', zpusob: 'pravidlo' })
+  })
+
+  it('moves the weakest of A down to B when A is full and B has room', async () => {
+    await db.query(
+      `update public.harmonogram_kategorie set max_v_a = 20 where pohlavi = 'F' and vahovka = '69'`,
+    )
+    await women('69', range(22, 260))
+    const rows = await schedule()
+    expect(rows[2]).toMatchObject({ prihlaseno: 4, slozeni: '61 kg: 0, 69 kg B: 4' })
+    expect(rows[3]).toMatchObject({ prihlaseno: 18, slozeni: '69 kg A: 18', varovani: null })
+  })
+
   it('moves the weakest from a full group to the nearest group of the same sex with room', async () => {
+    // A is full too, so the line between A and B cannot move.
+    await db.query(
+      `update public.harmonogram_skupiny set kapacita = 12 where nazev = 'Ženy do 69 kg – A'`,
+    )
     await women('61', [150, 149, 148])
     await women('69', range(29, 260)) // A 12, B 17: with 61 kg, 20 in a group for 18
     const rows = await schedule()
     // The two lowest totals in the group are 61 kg women.
     expect(rows[2]).toMatchObject({ prihlaseno: 18, slozeni: '61 kg: 1, 69 kg B: 17' })
-    // 15:45 is nearer to 14:15 than 10:15, and men's groups never take women.
-    expect(rows[3]).toMatchObject({
-      prihlaseno: 14,
-      slozeni: '61 kg: 2, 69 kg A: 12',
-      varovani: 'Přesunuto sem nebo ručně: 2',
-    })
+    // 10:15 is the nearest women's group with room, and men's groups never take women.
+    expect(rows[0]).toMatchObject({ prihlaseno: 2, varovani: 'Přesunuto sem nebo ručně: 2' })
     const moved = await db.query<{ dvojboj: number; zpusob: string }>(
       `select dvojboj, zpusob from public.harmonogram_zavodnici where zpusob <> 'pravidlo' order by dvojboj`,
     )
